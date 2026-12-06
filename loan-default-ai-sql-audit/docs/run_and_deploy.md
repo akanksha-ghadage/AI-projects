@@ -36,7 +36,7 @@ Temperature zero requests greedy generation. Different backends or quantizations
 ## App controls
 
 - The app exposes only four precomputed aggregate tables from a separate database. The runtime accepts a single validated DuckDB SELECT, uses a read-only connection with external access and extension autoload disabled, applies a six-second query timer, and returns at most 200 rows.
-- Live generation sends the provided question and public aggregate schema to the configured endpoint. Saved examples work without a model or credentials.
+- Live generation sends the provided question and public aggregate schema to the configured endpoint. The query builder and saved examples work without a model or credentials.
 - Configure a provider in the host's private secrets or environment. The example in `.streamlit/secrets.example.toml` lists the names. With a paid provider, set a spending limit on the account and verify it before enabling public generation. The app caps output tokens and defaults to a global 40 live requests per UTC day, with at least three seconds between attempts.
 - `SQL_USAGE_DB` should point to persistent storage for the SQLite usage counter. Use one app instance per database file. An ephemeral filesystem can reset the count after a restart. For a host without persistent storage, keep free-form generation off until a durable limiter or provider-side quota is available.
 - `CREDIT_LOCAL_DRILLDOWN=1` enables the optional dashboard drill-down after the local risk pipeline writes `data/holdout_accounts.csv`. The Ask tab still queries aggregates. Leave this setting off in public deployments.

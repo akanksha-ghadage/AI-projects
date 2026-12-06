@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src.audit import AUDIT, RELATIONS as AUDIT_RELATIONS, same_result
+from src.explorer import cohort_sql, cohort_totals, review_totals, select_cohorts
 from src.public_demo import RELATIONS, build_aggregate_db, reserve_question
 from src.query import QueryError, run_query
 from src.score_audit import score
@@ -93,12 +94,56 @@ def test_raw_workbook_independently_reproduces_key_numbers():
     assert first_delay.sum() == expected["Q24"]["rows"][0][0]
 
 
-def test_streamlit_smoke(monkeypatch):
+def test_cohort_filter_and_query_builder_agree(tmp_path):
+    cohorts = pd.read_csv(REPORTS / "data" / "limit_delay.csv")
+    selected = select_cohorts(cohorts, "Under 50k", "3+ months")
+    accounts, defaults, rate = cohort_totals(selected)
+    assert (accounts, defaults) == (1209, 739)
+    assert rate == pytest.approx(739 / 1209)
+    database = tmp_path / "aggregate.duckdb"
+    build_aggregate_db(database)
+    total = run_query(database, cohort_sql("Overall"), RELATIONS)
+    assert total["rows"] == [[30000, 6636, 0.2212]]
+    breakdown = run_query(database, cohort_sql("Credit limit", delay_band="3+ months"), RELATIONS)
+    assert breakdown["rows"][0] == ["Under 50k", accounts, defaults, rate]
+    with pytest.raises(ValueError, match="Unknown delay_band"):
+        cohort_sql("Overall", delay_band="unsupported")
+
+
+def test_review_queue_reconciles_holdout():
+    scores = pd.read_csv(REPORTS / "data" / "deciles.csv")
+    accounts, defaults, rate, capture = review_totals(scores, 30)
+    assert (accounts, defaults) == (2250, 996)
+    assert rate == pytest.approx(996 / 2250)
+    assert capture == pytest.approx(996 / 1659)
+    assert review_totals(scores, 100)[-1] == 1.0
+
+
+def test_streamlit_interactions(monkeypatch):
     monkeypatch.setenv("SQL_MODEL_BASE_URL", "")
     monkeypatch.setenv("SQL_MODEL_NAME", "")
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py")).run(timeout=25)
     assert not at.exception
-    assert {"30,000", "0.743", "8/30", "20/30"} <= {metric.value for metric in at.metric}
-    at.button[0].click().run(timeout=15)
+    assert {"30,000", "8/30", "20/30"} <= {metric.value for metric in at.metric}
+
+    at.selectbox(key="cohort_limit").select("Under 50k")
+    at.selectbox(key="cohort_delay").select("3+ months").run(timeout=15)
     assert not at.exception
-    assert any("SELECT accounts" in element.value for element in at.code)
+    assert {"1,209", "739", "61.12%"} <= {metric.value for metric in at.metric}
+
+    next(button for button in at.button if button.label == "Reset filters").click()
+    at.slider[0].set_value(30).run(timeout=15)
+    assert not at.exception
+    assert {"30,000", "2,250", "996 of 1,659"} <= {metric.value for metric in at.metric}
+
+    at.selectbox(key="query_group").select("Credit limit")
+    at.selectbox(key="query_delay").select("3+ months")
+    next(button for button in at.button if button.label == "Run query").click().run(timeout=15)
+    assert not at.exception
+    assert any("GROUP BY limit_band" in element.value for element in at.code)
+    assert any("Under 50k" in frame.value.to_string() and "0.611249" in frame.value.to_string()
+               for frame in at.dataframe if isinstance(frame.value, pd.DataFrame))
+
+    next(control for control in at.selectbox if control.label == "Outcome").select("Regression").run(timeout=15)
+    assert not at.exception
+    assert next(control for control in at.selectbox if control.label == "Question").value == "Q19"

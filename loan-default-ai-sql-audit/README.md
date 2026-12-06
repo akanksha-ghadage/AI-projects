@@ -4,7 +4,7 @@
 
 **Answer.** In a historical cohort of 30,000 Taiwanese credit-card accounts, 22.12% defaulted the next month. The rate was **60.0%** for accounts with a positive delay in at least three months and **11.7%** for accounts with none. On the same 30 questions, one local Qwen model went from **8/30 correct (26.7%)** with the raw schema to **20/30 (66.7%)** with documented dbt views. Five answers still ran and returned wrong results after the change.
 
-[Decision memo](reports/decision_memo.pdf) · [Dashboard preview](docs/risk_dashboard.png) · [Live SQL walkthrough screenshot](docs/ask_live_sql.png) · [Audit report](audit/REPORT.md) · [Power BI kit](power_bi/README.md)
+[Live Streamlit app](https://credit-risk-lab-akanksha.streamlit.app/) · [Decision memo](reports/decision_memo.pdf) · [Original dashboard screenshot](docs/risk_dashboard.png) · [Free-text AI example using a local model](docs/ask_live_sql.png) · [Audit report](audit/REPORT.md) · [Power BI kit](power_bi/README.md)
 
 ## What the analysis found
 
@@ -15,7 +15,7 @@
 
 ## Run the dashboard
 
-Use Python 3.12. The packaged aggregate tables and scoreboard are sufficient for the dashboard and saved SQL examples.
+Use Python 3.12. The packaged aggregate tables and audit logs power the cohort filters, review queue, query builder and SQL comparisons.
 
 ```bash
 python3.12 -m venv .venv
@@ -24,7 +24,7 @@ python -m pip install -r app/requirements.txt
 python -m streamlit run app/streamlit_app.py
 ```
 
-Follow [local model setup](docs/run_and_deploy.md) to type your own question and see generated SQL. The app reads a separate aggregate database and shows the answer with the SQL and benchmark results.
+Select a heatmap cell to filter the portfolio, drag the review-queue slider to compare coverage, or build a cohort query and download its results. The audit tab shows the two model runs question by question. Follow [local model setup](docs/run_and_deploy.md) to enable free-text AI questions.
 
 ## Rebuild the analysis
 
