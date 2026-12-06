@@ -1,0 +1,535 @@
+{
+  "Q01": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        30000
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts FROM raw.accounts"
+  },
+  "Q02": {
+    "columns": [
+      "accounts",
+      "defaults",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        30000,
+        6636,
+        0.2212
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts, SUM(default_next_month) AS defaults, AVG(default_next_month) AS default_rate FROM raw.outcomes"
+  },
+  "Q03": {
+    "columns": [
+      "default_next_month",
+      "average_limit_ntd"
+    ],
+    "rows": [
+      [
+        0,
+        178099.72607430234
+      ],
+      [
+        1,
+        130109.65641952984
+      ]
+    ],
+    "executed_sql": "SELECT o.default_next_month, AVG(a.credit_limit_ntd) AS average_limit_ntd FROM raw.accounts AS a JOIN raw.outcomes AS o USING (account_id) GROUP BY o.default_next_month"
+  },
+  "Q04": {
+    "columns": [
+      "total_bill_ntd"
+    ],
+    "rows": [
+      [
+        1536699927
+      ]
+    ],
+    "executed_sql": "SELECT SUM(bill_amount_ntd) AS total_bill_ntd FROM raw.bills WHERE activity_month = CAST('2005-09-01' AS DATE)"
+  },
+  "Q05": {
+    "columns": [
+      "total_paid_ntd"
+    ],
+    "rows": [
+      [
+        156465077
+      ]
+    ],
+    "executed_sql": "SELECT SUM(payment_amount_ntd) AS total_paid_ntd FROM raw.payments WHERE activity_month = CAST('2005-04-01' AS DATE)"
+  },
+  "Q06": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        6818
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts FROM raw.positive_delays WHERE activity_month = CAST('2005-09-01' AS DATE)"
+  },
+  "Q07": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        10069
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(DISTINCT account_id) AS accounts FROM raw.positive_delays"
+  },
+  "Q08": {
+    "columns": [
+      "limit_band",
+      "accounts",
+      "defaults",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        "Under 50k",
+        4311,
+        1555,
+        0.3607051728137323
+      ],
+      [
+        "100k to under 200k",
+        7400,
+        1537,
+        0.2077027027027027
+      ],
+      [
+        "50k to under 100k",
+        7139,
+        1857,
+        0.2601204650511276
+      ],
+      [
+        "200k and above",
+        11150,
+        1687,
+        0.15130044843049328
+      ]
+    ],
+    "executed_sql": "SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 'Under 50k' WHEN a.credit_limit_ntd < 100000 THEN '50k to under 100k' WHEN a.credit_limit_ntd < 200000 THEN '100k to under 200k' ELSE '200k and above' END AS limit_band, COUNT(*) AS accounts, SUM(o.default_next_month) AS defaults, AVG(o.default_next_month) AS default_rate FROM raw.accounts AS a JOIN raw.outcomes AS o USING (account_id) GROUP BY 1"
+  },
+  "Q09": {
+    "columns": [
+      "delayed_months",
+      "accounts",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        2,
+        1899,
+        0.3875724065297525
+      ],
+      [
+        1,
+        4426,
+        0.298237686398554
+      ],
+      [
+        4,
+        951,
+        0.573080967402734
+      ],
+      [
+        5,
+        298,
+        0.5738255033557047
+      ],
+      [
+        6,
+        1341,
+        0.703206562266965
+      ],
+      [
+        3,
+        1154,
+        0.5086655112651647
+      ],
+      [
+        0,
+        19931,
+        0.11710400883046511
+      ]
+    ],
+    "executed_sql": "WITH delay_counts AS (SELECT account_id, COUNT(*) AS n FROM raw.positive_delays GROUP BY account_id) SELECT COALESCE(d.n, 0) AS delayed_months, COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate FROM raw.outcomes AS o LEFT JOIN delay_counts AS d USING (account_id) GROUP BY 1"
+  },
+  "Q10": {
+    "columns": [
+      "average_delayed_months"
+    ],
+    "rows": [
+      [
+        1.9960819770946354
+      ]
+    ],
+    "executed_sql": "WITH per_account AS (SELECT o.account_id, COUNT(d.activity_month) AS delayed_months FROM raw.outcomes AS o LEFT JOIN raw.positive_delays AS d USING (account_id) WHERE o.default_next_month = 1 GROUP BY o.account_id) SELECT AVG(delayed_months) AS average_delayed_months FROM per_account"
+  },
+  "Q11": {
+    "columns": [
+      "average_paid_ntd"
+    ],
+    "rows": [
+      [
+        31651.392566666666
+      ]
+    ],
+    "executed_sql": "SELECT AVG(total) AS average_paid_ntd FROM (SELECT account_id, SUM(payment_amount_ntd) AS total FROM raw.payments GROUP BY account_id)"
+  },
+  "Q12": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        2334
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts FROM raw.outcomes AS o WHERE o.default_next_month = 1 AND NOT EXISTS(SELECT 1 FROM raw.positive_delays AS d WHERE d.account_id = o.account_id)"
+  },
+  "Q13": {
+    "columns": [
+      "default_rate"
+    ],
+    "rows": [
+      [
+        0.5284423179160022
+      ]
+    ],
+    "executed_sql": "WITH eligible AS (SELECT account_id FROM raw.positive_delays GROUP BY account_id HAVING COUNT(*) >= 2) SELECT AVG(default_next_month) AS default_rate FROM eligible JOIN raw.outcomes USING (account_id)"
+  },
+  "Q14": {
+    "columns": [
+      "september_delayed",
+      "accounts",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        1,
+        6818,
+        0.5029334115576415
+      ],
+      [
+        0,
+        23182,
+        0.13834009145026313
+      ]
+    ],
+    "executed_sql": "SELECT CAST((NOT d.account_id IS NULL) AS INT) AS september_delayed, COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate FROM raw.outcomes AS o LEFT JOIN raw.positive_delays AS d ON o.account_id = d.account_id AND d.activity_month = CAST('2005-09-01' AS DATE) GROUP BY 1"
+  },
+  "Q15": {
+    "columns": [
+      "activity_month",
+      "delayed_accounts",
+      "delay_share"
+    ],
+    "rows": [
+      [
+        "2005-04-01",
+        3079,
+        0.10263333333333333
+      ],
+      [
+        "2005-05-01",
+        2968,
+        0.09893333333333333
+      ],
+      [
+        "2005-06-01",
+        3510,
+        0.117
+      ],
+      [
+        "2005-07-01",
+        4213,
+        0.14043333333333333
+      ],
+      [
+        "2005-08-01",
+        4438,
+        0.14793333333333333
+      ],
+      [
+        "2005-09-01",
+        6818,
+        0.22726666666666667
+      ]
+    ],
+    "executed_sql": "SELECT b.activity_month, COUNT(d.delay_code) AS delayed_accounts, CAST(COUNT(d.delay_code) AS DOUBLE) / COUNT(*) AS delay_share FROM raw.bills AS b LEFT JOIN raw.positive_delays AS d USING (account_id, activity_month) GROUP BY b.activity_month"
+  },
+  "Q16": {
+    "columns": [
+      "activity_month",
+      "total_bill_ntd",
+      "total_paid_ntd"
+    ],
+    "rows": [
+      [
+        "2005-04-01",
+        1166152812,
+        156465077
+      ],
+      [
+        "2005-05-01",
+        1209342029,
+        143981629
+      ],
+      [
+        "2005-06-01",
+        1297888469,
+        144782306
+      ],
+      [
+        "2005-07-01",
+        1410394644,
+        156770445
+      ],
+      [
+        "2005-08-01",
+        1475372255,
+        177634905
+      ],
+      [
+        "2005-09-01",
+        1536699927,
+        169907415
+      ]
+    ],
+    "executed_sql": "SELECT b.activity_month, SUM(b.bill_amount_ntd) AS total_bill_ntd, SUM(p.payment_amount_ntd) AS total_paid_ntd FROM raw.bills AS b JOIN raw.payments AS p USING (account_id, activity_month) GROUP BY b.activity_month"
+  },
+  "Q17": {
+    "columns": [
+      "total_bill_ntd"
+    ],
+    "rows": [
+      [
+        321906801
+      ]
+    ],
+    "executed_sql": "SELECT SUM(b.bill_amount_ntd) AS total_bill_ntd FROM raw.bills AS b JOIN raw.outcomes AS o USING (account_id) WHERE b.activity_month = CAST('2005-09-01' AS DATE) AND o.default_next_month = 1"
+  },
+  "Q18": {
+    "columns": [
+      "default_rate"
+    ],
+    "rows": [
+      [
+        0.2212
+      ]
+    ],
+    "executed_sql": "WITH band_totals AS (SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 1 WHEN a.credit_limit_ntd < 100000 THEN 2 WHEN a.credit_limit_ntd < 200000 THEN 3 ELSE 4 END AS band, COUNT(*) AS accounts, SUM(o.default_next_month) AS defaults FROM raw.accounts AS a JOIN raw.outcomes AS o USING (account_id) GROUP BY 1) SELECT CAST(SUM(defaults) AS DOUBLE) / SUM(accounts) AS default_rate FROM band_totals"
+  },
+  "Q19": {
+    "columns": [
+      "avg_positive_bill_ntd"
+    ],
+    "rows": [
+      [
+        51294.30465995202
+      ]
+    ],
+    "executed_sql": "WITH by_month AS (SELECT activity_month, SUM(bill_amount_ntd) AS amount, COUNT(*) AS n FROM raw.bills WHERE bill_amount_ntd > 0 GROUP BY activity_month) SELECT CAST(SUM(amount) AS DOUBLE) / SUM(n) AS avg_positive_bill_ntd FROM by_month"
+  },
+  "Q20": {
+    "columns": [
+      "payment_to_bills"
+    ],
+    "rows": [
+      [
+        0.11051742320024915
+      ]
+    ],
+    "executed_sql": "SELECT CAST((SELECT SUM(payment_amount_ntd) FROM raw.payments WHERE activity_month = CAST('2005-09-01' AS DATE)) AS DOUBLE) / (SELECT SUM(bill_amount_ntd) FROM raw.bills WHERE activity_month = CAST('2005-09-01' AS DATE) AND bill_amount_ntd > 0) AS payment_to_bills"
+  },
+  "Q21": {
+    "columns": [
+      "august_delayed",
+      "september_delayed",
+      "accounts"
+    ],
+    "rows": [
+      [
+        1,
+        1,
+        3991
+      ],
+      [
+        0,
+        1,
+        2827
+      ],
+      [
+        0,
+        0,
+        22735
+      ],
+      [
+        1,
+        0,
+        447
+      ]
+    ],
+    "executed_sql": "SELECT CAST((NOT aug.account_id IS NULL) AS INT) AS august_delayed, CAST((NOT sep.account_id IS NULL) AS INT) AS september_delayed, COUNT(*) AS accounts FROM raw.accounts AS a LEFT JOIN raw.positive_delays AS aug ON a.account_id = aug.account_id AND aug.activity_month = CAST('2005-08-01' AS DATE) LEFT JOIN raw.positive_delays AS sep ON a.account_id = sep.account_id AND sep.activity_month = CAST('2005-09-01' AS DATE) GROUP BY 1, 2"
+  },
+  "Q22": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        1432
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts FROM (SELECT account_id FROM raw.payments GROUP BY account_id HAVING COUNT(*) FILTER(WHERE payment_amount_ntd = 0) = 6)"
+  },
+  "Q23": {
+    "columns": [
+      "limit_band",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        "200k and above",
+        0.15130044843049328
+      ]
+    ],
+    "executed_sql": "WITH bands AS (SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 'Under 50k' WHEN a.credit_limit_ntd < 100000 THEN '50k to under 100k' WHEN a.credit_limit_ntd < 200000 THEN '100k to under 200k' ELSE '200k and above' END AS limit_band, AVG(o.default_next_month) AS default_rate FROM raw.accounts AS a JOIN raw.outcomes AS o USING (account_id) GROUP BY 1 HAVING COUNT(*) >= 500) SELECT limit_band, default_rate FROM bands ORDER BY default_rate, limit_band LIMIT 1"
+  },
+  "Q24": {
+    "columns": [
+      "accounts"
+    ],
+    "rows": [
+      [
+        2369
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts FROM raw.positive_delays AS sep WHERE sep.activity_month = CAST('2005-09-01' AS DATE) AND NOT EXISTS(SELECT 1 FROM raw.positive_delays AS earlier WHERE earlier.account_id = sep.account_id AND earlier.activity_month BETWEEN CAST('2005-04-01' AS DATE) AND CAST('2005-08-01' AS DATE))"
+  },
+  "Q25": {
+    "columns": [
+      "default_next_month",
+      "total_bill_ntd",
+      "total_paid_ntd"
+    ],
+    "rows": [
+      [
+        0,
+        6365029003,
+        817025544
+      ],
+      [
+        1,
+        1730821133,
+        132516233
+      ]
+    ],
+    "executed_sql": "SELECT o.default_next_month, SUM(b.bill_amount_ntd) AS total_bill_ntd, SUM(p.payment_amount_ntd) AS total_paid_ntd FROM raw.bills AS b JOIN raw.payments AS p USING (account_id, activity_month) JOIN raw.outcomes AS o USING (account_id) GROUP BY o.default_next_month"
+  },
+  "Q26": {
+    "columns": [
+      "activity_month",
+      "avg_paid_ntd"
+    ],
+    "rows": [
+      [
+        "2005-04-01",
+        2901.7973367976615
+      ],
+      [
+        "2005-05-01",
+        2428.277628032345
+      ],
+      [
+        "2005-06-01",
+        2476.382621082621
+      ],
+      [
+        "2005-07-01",
+        2746.149062425825
+      ],
+      [
+        "2005-08-01",
+        3023.8952230734567
+      ],
+      [
+        "2005-09-01",
+        2984.1805514813727
+      ]
+    ],
+    "executed_sql": "SELECT p.activity_month, AVG(p.payment_amount_ntd) AS avg_paid_ntd FROM raw.payments AS p JOIN raw.positive_delays AS d USING (account_id, activity_month) GROUP BY p.activity_month"
+  },
+  "Q27": {
+    "columns": [
+      "bill_months"
+    ],
+    "rows": [
+      [
+        0
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS bill_months FROM raw.bills WHERE activity_month = CAST('2005-10-01' AS DATE)"
+  },
+  "Q28": {
+    "columns": [
+      "mean_positive_delay_code"
+    ],
+    "rows": [
+      [
+        2.023135938623831
+      ]
+    ],
+    "executed_sql": "SELECT AVG(delay_code) AS mean_positive_delay_code FROM raw.positive_delays"
+  },
+  "Q29": {
+    "columns": [
+      "september_bill_sign",
+      "accounts",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        "Positive",
+        27402,
+        0.21870666374717174
+      ],
+      [
+        "Zero",
+        2008,
+        0.26593625498007967
+      ],
+      [
+        "Negative",
+        590,
+        0.1847457627118644
+      ]
+    ],
+    "executed_sql": "SELECT CASE WHEN b.bill_amount_ntd < 0 THEN 'Negative' WHEN b.bill_amount_ntd = 0 THEN 'Zero' ELSE 'Positive' END AS september_bill_sign, COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate FROM raw.bills AS b JOIN raw.outcomes AS o USING (account_id) WHERE b.activity_month = CAST('2005-09-01' AS DATE) GROUP BY 1"
+  },
+  "Q30": {
+    "columns": [
+      "accounts",
+      "default_rate"
+    ],
+    "rows": [
+      [
+        3054,
+        0.4590700720366732
+      ]
+    ],
+    "executed_sql": "SELECT COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate FROM raw.payments AS p JOIN raw.positive_delays AS d USING (account_id, activity_month) JOIN raw.outcomes AS o USING (account_id) WHERE p.activity_month = CAST('2005-09-01' AS DATE) AND p.payment_amount_ntd = 0"
+  }
+}

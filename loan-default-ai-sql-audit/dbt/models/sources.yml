@@ -1,0 +1,15 @@
+version: 2
+sources:
+  - name: uci
+    schema: raw
+    tables:
+      - name: accounts
+        description: One UCI credit-card account with its limit in New Taiwan dollars.
+      - name: outcomes
+        description: One next-month default flag per account.
+      - name: bills
+        description: One observed bill statement amount per account and month.
+      - name: payments
+        description: One recorded payment amount per account and month, including zero.
+      - name: positive_delays
+        description: One record per account and month with a recorded positive delay code.

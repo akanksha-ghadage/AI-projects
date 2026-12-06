@@ -1,0 +1,212 @@
+[
+  {
+    "id": "Q01",
+    "difficulty": "easy",
+    "intended_trap": "grain",
+    "question": "How many distinct credit-card accounts are in the dataset? Return the count.",
+    "reference_sql": "SELECT COUNT(*) AS accounts FROM raw.accounts"
+  },
+  {
+    "id": "Q02",
+    "difficulty": "easy",
+    "intended_trap": "wrong filter",
+    "question": "Return total accounts, next-month defaults, and the next-month default rate as a 0–1 share, in that order.",
+    "reference_sql": "SELECT COUNT(*) AS accounts, SUM(default_next_month) AS defaults,\n       AVG(default_next_month) AS default_rate\nFROM raw.outcomes"
+  },
+  {
+    "id": "Q03",
+    "difficulty": "easy",
+    "intended_trap": "grain",
+    "question": "For each next-month default flag (0 and 1), return the flag and the average credit limit in NT dollars.",
+    "reference_sql": "SELECT o.default_next_month, AVG(a.credit_limit_ntd) AS average_limit_ntd\nFROM raw.accounts a JOIN raw.outcomes o USING (account_id)\nGROUP BY o.default_next_month"
+  },
+  {
+    "id": "Q04",
+    "difficulty": "easy",
+    "intended_trap": "date logic",
+    "question": "What was the total bill amount in September 2005, including zero and negative bills? Return the total in NT dollars.",
+    "reference_sql": "SELECT SUM(bill_amount_ntd) AS total_bill_ntd\nFROM raw.bills WHERE activity_month = DATE '2005-09-01'"
+  },
+  {
+    "id": "Q05",
+    "difficulty": "easy",
+    "intended_trap": "date logic",
+    "question": "What was the total amount paid in April 2005? Return the total in NT dollars.",
+    "reference_sql": "SELECT SUM(payment_amount_ntd) AS total_paid_ntd\nFROM raw.payments WHERE activity_month = DATE '2005-04-01'"
+  },
+  {
+    "id": "Q06",
+    "difficulty": "easy",
+    "intended_trap": "wrong filter",
+    "question": "How many accounts had a recorded positive delay code in September 2005? Return the count.",
+    "reference_sql": "SELECT COUNT(*) AS accounts\nFROM raw.positive_delays WHERE activity_month = DATE '2005-09-01'"
+  },
+  {
+    "id": "Q07",
+    "difficulty": "easy",
+    "intended_trap": "grain",
+    "question": "How many accounts had a recorded positive delay code at least once from April through September 2005? Count each account once.",
+    "reference_sql": "SELECT COUNT(DISTINCT account_id) AS accounts FROM raw.positive_delays"
+  },
+  {
+    "id": "Q08",
+    "difficulty": "medium",
+    "intended_trap": "wrong filter",
+    "question": "Return credit-limit band, account count, default count, and next-month default rate (0–1). Use these exact bands in NT dollars: 'Under 50k' (<50,000), '50k to under 100k' (50,000 to <100,000), '100k to under 200k' (100,000 to <200,000), and '200k and above' (>=200,000).",
+    "reference_sql": "SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 'Under 50k'\n            WHEN a.credit_limit_ntd < 100000 THEN '50k to under 100k'\n            WHEN a.credit_limit_ntd < 200000 THEN '100k to under 200k'\n            ELSE '200k and above' END AS limit_band,\n       COUNT(*) AS accounts, SUM(o.default_next_month) AS defaults,\n       AVG(o.default_next_month) AS default_rate\nFROM raw.accounts a JOIN raw.outcomes o USING (account_id)\nGROUP BY 1"
+  },
+  {
+    "id": "Q09",
+    "difficulty": "medium",
+    "intended_trap": "dropped NULLs",
+    "question": "For each number of months with a positive delay from April through September, including zero, return that month count, the number of accounts, and their next-month default rate (0–1).",
+    "reference_sql": "WITH delay_counts AS (\n    SELECT account_id, COUNT(*) AS n FROM raw.positive_delays GROUP BY account_id\n)\nSELECT COALESCE(d.n, 0) AS delayed_months, COUNT(*) AS accounts,\n       AVG(o.default_next_month) AS default_rate\nFROM raw.outcomes o LEFT JOIN delay_counts d USING (account_id)\nGROUP BY 1"
+  },
+  {
+    "id": "Q10",
+    "difficulty": "medium",
+    "intended_trap": "dropped NULLs",
+    "question": "Among accounts that defaulted the following month, what was the average number of months with a positive delay from April through September per account? Include defaulters with zero such months. Return the average.",
+    "reference_sql": "WITH per_account AS (\n    SELECT o.account_id, COUNT(d.activity_month) AS delayed_months\n    FROM raw.outcomes o LEFT JOIN raw.positive_delays d USING (account_id)\n    WHERE o.default_next_month = 1\n    GROUP BY o.account_id\n)\nSELECT AVG(delayed_months) AS average_delayed_months FROM per_account"
+  },
+  {
+    "id": "Q11",
+    "difficulty": "easy",
+    "intended_trap": "grain",
+    "question": "What was the average total amount paid per account over April through September 2005, including accounts that paid zero? Return the average in NT dollars.",
+    "reference_sql": "SELECT AVG(total) AS average_paid_ntd FROM (\n    SELECT account_id, SUM(payment_amount_ntd) AS total\n    FROM raw.payments GROUP BY account_id\n)"
+  },
+  {
+    "id": "Q12",
+    "difficulty": "medium",
+    "intended_trap": "dropped NULLs",
+    "question": "How many next-month defaulters recorded no positive delay in any of the six months? Return the account count.",
+    "reference_sql": "SELECT COUNT(*) AS accounts\nFROM raw.outcomes o\nWHERE o.default_next_month = 1 AND NOT EXISTS (\n    SELECT 1 FROM raw.positive_delays d WHERE d.account_id = o.account_id\n)"
+  },
+  {
+    "id": "Q13",
+    "difficulty": "medium",
+    "intended_trap": "grain",
+    "question": "What was next-month default rate (0–1) among accounts with a positive delay in at least two separate months from April through September? Return the rate.",
+    "reference_sql": "WITH eligible AS (\n    SELECT account_id FROM raw.positive_delays GROUP BY account_id HAVING COUNT(*) >= 2\n)\nSELECT AVG(default_next_month) AS default_rate\nFROM eligible JOIN raw.outcomes USING (account_id)"
+  },
+  {
+    "id": "Q14",
+    "difficulty": "medium",
+    "intended_trap": "dropped NULLs",
+    "question": "Compare accounts with and without a positive delay in September. Return a 1/0 delay flag, account count, and next-month default rate (0–1) for each group.",
+    "reference_sql": "SELECT (d.account_id IS NOT NULL)::INTEGER AS september_delayed,\n       COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate\nFROM raw.outcomes o\nLEFT JOIN raw.positive_delays d ON o.account_id = d.account_id\n     AND d.activity_month = DATE '2005-09-01'\nGROUP BY 1"
+  },
+  {
+    "id": "Q15",
+    "difficulty": "medium",
+    "intended_trap": "dropped NULLs",
+    "question": "For each month from April through September 2005, return the month's date (first of month), the number of accounts with a positive delay, and the share of all account observations that month with a positive delay (0–1).",
+    "reference_sql": "SELECT b.activity_month, COUNT(d.delay_code) AS delayed_accounts,\n       COUNT(d.delay_code)::DOUBLE / COUNT(*) AS delay_share\nFROM raw.bills b LEFT JOIN raw.positive_delays d USING (account_id, activity_month)\nGROUP BY b.activity_month"
+  },
+  {
+    "id": "Q16",
+    "difficulty": "medium",
+    "intended_trap": "fan-out join",
+    "question": "For each month from April through September 2005, return the month's date (first of month), the total bill amount including negatives, and the total payment amount including zeros, both in NT dollars.",
+    "reference_sql": "SELECT b.activity_month, SUM(b.bill_amount_ntd) AS total_bill_ntd,\n       SUM(p.payment_amount_ntd) AS total_paid_ntd\nFROM raw.bills b JOIN raw.payments p USING (account_id, activity_month)\nGROUP BY b.activity_month"
+  },
+  {
+    "id": "Q17",
+    "difficulty": "easy",
+    "intended_trap": "date logic",
+    "question": "What was the total September 2005 bill amount for accounts that defaulted the next month, including signed bill amounts? Return the total in NT dollars.",
+    "reference_sql": "SELECT SUM(b.bill_amount_ntd) AS total_bill_ntd\nFROM raw.bills b JOIN raw.outcomes o USING (account_id)\nWHERE b.activity_month = DATE '2005-09-01' AND o.default_next_month = 1"
+  },
+  {
+    "id": "Q18",
+    "difficulty": "hard",
+    "intended_trap": "average of averages",
+    "question": "If the four credit-limit bands are rolled back up into one portfolio, what is the portfolio next-month default rate? Return one share from 0 to 1, giving each account equal weight.",
+    "reference_sql": "WITH band_totals AS (\n    SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 1\n                WHEN a.credit_limit_ntd < 100000 THEN 2\n                WHEN a.credit_limit_ntd < 200000 THEN 3 ELSE 4 END AS band,\n           COUNT(*) AS accounts, SUM(o.default_next_month) AS defaults\n    FROM raw.accounts a JOIN raw.outcomes o USING (account_id) GROUP BY 1\n)\nSELECT SUM(defaults)::DOUBLE / SUM(accounts) AS default_rate FROM band_totals"
+  },
+  {
+    "id": "Q19",
+    "difficulty": "hard",
+    "intended_trap": "average of averages",
+    "question": "Combine the six monthly bill groups into one figure. What is the average amount of a strictly positive bill, weighting every positive account-month bill equally? Return the average in NT dollars.",
+    "reference_sql": "WITH by_month AS (\n    SELECT activity_month, SUM(bill_amount_ntd) AS amount, COUNT(*) AS n\n    FROM raw.bills WHERE bill_amount_ntd > 0 GROUP BY activity_month\n)\nSELECT SUM(amount)::DOUBLE / SUM(n) AS avg_positive_bill_ntd FROM by_month"
+  },
+  {
+    "id": "Q20",
+    "difficulty": "hard",
+    "intended_trap": "wrong filter",
+    "question": "For September 2005, divide total recorded payments across all accounts by the total of strictly positive bills. Return the ratio as a decimal (0.10 means 10%).",
+    "reference_sql": "SELECT\n    (SELECT SUM(payment_amount_ntd) FROM raw.payments WHERE activity_month = DATE '2005-09-01')::DOUBLE\n    / (SELECT SUM(bill_amount_ntd) FROM raw.bills\n       WHERE activity_month = DATE '2005-09-01' AND bill_amount_ntd > 0) AS payment_to_bills"
+  },
+  {
+    "id": "Q21",
+    "difficulty": "hard",
+    "intended_trap": "dropped NULLs",
+    "question": "Count accounts in each August-to-September 2005 positive-delay transition, including accounts with no positive delay in either month. Return the August delay flag (0/1), September delay flag (0/1), and account count.",
+    "reference_sql": "SELECT (aug.account_id IS NOT NULL)::INTEGER AS august_delayed,\n       (sep.account_id IS NOT NULL)::INTEGER AS september_delayed,\n       COUNT(*) AS accounts\nFROM raw.accounts a\nLEFT JOIN raw.positive_delays aug ON a.account_id = aug.account_id\n     AND aug.activity_month = DATE '2005-08-01'\nLEFT JOIN raw.positive_delays sep ON a.account_id = sep.account_id\n     AND sep.activity_month = DATE '2005-09-01'\nGROUP BY 1, 2"
+  },
+  {
+    "id": "Q22",
+    "difficulty": "medium",
+    "intended_trap": "grain",
+    "question": "How many accounts recorded a payment amount of zero in all six months from April through September? Return the account count.",
+    "reference_sql": "SELECT COUNT(*) AS accounts FROM (\n    SELECT account_id FROM raw.payments GROUP BY account_id\n    HAVING COUNT(*) FILTER (WHERE payment_amount_ntd = 0) = 6\n)"
+  },
+  {
+    "id": "Q23",
+    "difficulty": "hard",
+    "intended_trap": "wrong filter",
+    "question": "Among the credit limit bands with at least 500 accounts, which band has the lowest next-month default rate? Return the band label and rate (0–1). Use exact labels 'Under 50k', '50k to under 100k', '100k to under 200k', and '200k and above', in NT dollars.",
+    "reference_sql": "WITH bands AS (\n    SELECT CASE WHEN a.credit_limit_ntd < 50000 THEN 'Under 50k'\n                WHEN a.credit_limit_ntd < 100000 THEN '50k to under 100k'\n                WHEN a.credit_limit_ntd < 200000 THEN '100k to under 200k'\n                ELSE '200k and above' END AS limit_band,\n           AVG(o.default_next_month) AS default_rate\n    FROM raw.accounts a JOIN raw.outcomes o USING (account_id)\n    GROUP BY 1 HAVING COUNT(*) >= 500\n)\nSELECT limit_band, default_rate FROM bands ORDER BY default_rate, limit_band LIMIT 1"
+  },
+  {
+    "id": "Q24",
+    "difficulty": "hard",
+    "intended_trap": "date logic",
+    "question": "How many accounts had no positive delay from April through August 2005 but had a positive delay in September 2005? Return the account count.",
+    "reference_sql": "SELECT COUNT(*) AS accounts\nFROM raw.positive_delays sep\nWHERE sep.activity_month = DATE '2005-09-01' AND NOT EXISTS (\n    SELECT 1 FROM raw.positive_delays earlier\n    WHERE earlier.account_id = sep.account_id\n      AND earlier.activity_month BETWEEN DATE '2005-04-01' AND DATE '2005-08-01'\n)"
+  },
+  {
+    "id": "Q25",
+    "difficulty": "hard",
+    "intended_trap": "fan-out join",
+    "question": "Split the portfolio by next-month default flag (0 and 1). Return the flag, the total signed bills over all six months, and the total recorded payments over all six months in NT dollars.",
+    "reference_sql": "SELECT o.default_next_month, SUM(b.bill_amount_ntd) AS total_bill_ntd,\n       SUM(p.payment_amount_ntd) AS total_paid_ntd\nFROM raw.bills b JOIN raw.payments p USING (account_id, activity_month)\nJOIN raw.outcomes o USING (account_id)\nGROUP BY o.default_next_month"
+  },
+  {
+    "id": "Q26",
+    "difficulty": "hard",
+    "intended_trap": "fan-out join",
+    "question": "For each calendar month, average the payment amount (including zero) among accounts with a positive delay in that same month. Return the month's date and the average paid in NT dollars.",
+    "reference_sql": "SELECT p.activity_month, AVG(p.payment_amount_ntd) AS avg_paid_ntd\nFROM raw.payments p JOIN raw.positive_delays d USING (account_id, activity_month)\nGROUP BY p.activity_month"
+  },
+  {
+    "id": "Q27",
+    "difficulty": "medium",
+    "intended_trap": "date logic",
+    "question": "How many actual bill statement observations exist for October 2005? Return the observation count.",
+    "reference_sql": "SELECT COUNT(*) AS bill_months FROM raw.bills WHERE activity_month = DATE '2005-10-01'"
+  },
+  {
+    "id": "Q28",
+    "difficulty": "medium",
+    "intended_trap": "grain",
+    "question": "What is the mean reported positive delay code across delayed account-month observations from April through September, using the numeric codes as recorded? Return the average.",
+    "reference_sql": "SELECT AVG(delay_code) AS mean_positive_delay_code FROM raw.positive_delays"
+  },
+  {
+    "id": "Q29",
+    "difficulty": "hard",
+    "intended_trap": "wrong filter",
+    "question": "Group accounts by the sign of the September bill. Return the group ('Negative', 'Zero', or 'Positive'), account count, and next-month default rate (0–1).",
+    "reference_sql": "SELECT CASE WHEN b.bill_amount_ntd < 0 THEN 'Negative'\n            WHEN b.bill_amount_ntd = 0 THEN 'Zero'\n            ELSE 'Positive' END AS september_bill_sign,\n       COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate\nFROM raw.bills b JOIN raw.outcomes o USING (account_id)\nWHERE b.activity_month = DATE '2005-09-01'\nGROUP BY 1"
+  },
+  {
+    "id": "Q30",
+    "difficulty": "hard",
+    "intended_trap": "date logic",
+    "question": "Among accounts with a positive delay and a recorded payment amount of zero, both in September 2005, return the account count and next-month default rate (0–1).",
+    "reference_sql": "SELECT COUNT(*) AS accounts, AVG(o.default_next_month) AS default_rate\nFROM raw.payments p JOIN raw.positive_delays d USING (account_id, activity_month)\nJOIN raw.outcomes o USING (account_id)\nWHERE p.activity_month = DATE '2005-09-01' AND p.payment_amount_ntd = 0"
+  }
+]

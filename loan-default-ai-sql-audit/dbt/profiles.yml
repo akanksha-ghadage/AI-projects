@@ -1,0 +1,8 @@
+credit_risk:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('CREDIT_DB_PATH') }}"
+      schema: analytics
+      threads: 2

@@ -1,0 +1,38 @@
+// Create each expression separately as a measure.
+
+Cohort accounts = SUM(FactCohort[Accounts])
+
+Cohort defaults = SUM(FactCohort[Defaults])
+
+Cohort default rate = DIVIDE([Cohort defaults], [Cohort accounts])
+
+Segment default rate =
+IF(
+    HASONEVALUE(DimSegment[SegmentType]),
+    DIVIDE(SUM(FactSegment[Defaults]), SUM(FactSegment[Accounts]))
+)
+
+Monthly delay rate =
+DIVIDE(SUM(FactMonthly[DelayedAccountMonths]), SUM(FactMonthly[AccountMonths]))
+
+Mean positive bill NTD =
+DIVIDE(SUM(FactMonthly[PositiveBillsNTD]), SUM(FactMonthly[PositiveBillMonths]))
+
+Holdout observed rate = DIVIDE(SUM(FactRiskDecile[Defaults]), SUM(FactRiskDecile[Accounts]))
+
+Holdout mean score = DIVIDE(SUM(FactRiskDecile[ExpectedDefaults]), SUM(FactRiskDecile[Accounts]))
+
+Holdout lift =
+VAR Baseline = DIVIDE(SUM(ModelSummary[HoldoutDefaults]), SUM(ModelSummary[HoldoutAccounts]))
+RETURN DIVIDE([Holdout observed rate], Baseline)
+
+Holdout ROC AUC = MAX(ModelSummary[ROC_AUC])
+
+Defaults captured in highest decile =
+VAR InHighestDecile =
+    CALCULATE(
+        SUM(FactRiskDecile[Defaults]),
+        REMOVEFILTERS(DimRiskDecile),
+        DimRiskDecile[RiskDecileID] = 1
+    )
+RETURN DIVIDE(InHighestDecile, SUM(ModelSummary[HoldoutDefaults]))

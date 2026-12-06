@@ -1,0 +1,370 @@
+{
+  "model": "qwen2.5-coder-3b-instruct-q4_k_m",
+  "run_started_utc": "2026-12-06T11:37:28.651871+00:00",
+  "phases": {
+    "raw": {
+      "correct": 8,
+      "total": 30,
+      "accuracy": 0.26666666666666666,
+      "wrong_result": 9,
+      "query_error": 13,
+      "model_error": 0
+    },
+    "semantic": {
+      "correct": 20,
+      "total": 30,
+      "accuracy": 0.6666666666666666,
+      "wrong_result": 5,
+      "query_error": 5,
+      "model_error": 0
+    }
+  },
+  "error_counts": {
+    "SQL aggregation error": {
+      "raw": 1,
+      "semantic": 0
+    },
+    "average of averages / totals": {
+      "raw": 0,
+      "semantic": 1
+    },
+    "date logic": {
+      "raw": 4,
+      "semantic": 0
+    },
+    "dropped NULLs": {
+      "raw": 1,
+      "semantic": 0
+    },
+    "fan-out join": {
+      "raw": 1,
+      "semantic": 1
+    },
+    "schema binding": {
+      "raw": 10,
+      "semantic": 5
+    },
+    "wrong filter": {
+      "raw": 2,
+      "semantic": 1
+    },
+    "wrong grain": {
+      "raw": 3,
+      "semantic": 1
+    },
+    "wrong metric": {
+      "raw": 0,
+      "semantic": 1
+    }
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "How many distinct credit-card accounts are in the dataset? Return the count.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q02",
+      "question": "Return total accounts, next-month defaults, and the next-month default rate as a 0–1 share, in that order.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "wrong filter",
+        "explanation": "Counts every non-null outcome as a default. The label is present for both 0 and 1."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q03",
+      "question": "For each next-month default flag (0 and 1), return the flag and the average credit limit in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads the default flag from accounts without joining outcomes."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q04",
+      "question": "What was the total bill amount in September 2005, including zero and negative bills? Return the total in NT dollars.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q05",
+      "question": "What was the total amount paid in April 2005? Return the total in NT dollars.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q06",
+      "question": "How many accounts had a recorded positive delay code in September 2005? Return the count.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q07",
+      "question": "How many accounts had a recorded positive delay code at least once from April through September 2005? Count each account once.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q08",
+      "question": "Return credit-limit band, account count, default count, and next-month default rate (0–1). Use these exact bands in NT dollars: 'Under 50k' (<50,000), '50k to under 100k' (50,000 to <100,000), '100k to under 200k' (100,000 to <200,000), and '200k and above' (>=200,000).",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads the default flag from accounts. The drafted non-null count would also include non-defaults."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q09",
+      "question": "For each number of months with a positive delay from April through September, including zero, return that month count, the number of accounts, and their next-month default rate (0–1).",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads the default flag from positive_delays. The draft also uses 2023 and has no zero-delay cohort."
+      },
+      "semantic": "query_error",
+      "semantic_review": {
+        "type": "schema binding",
+        "explanation": "Reads the October outcome from the monthly view and groups by calendar month instead of account delay count."
+      }
+    },
+    {
+      "id": "Q10",
+      "question": "Among accounts that defaulted the following month, what was the average number of months with a positive delay from April through September per account? Include defaulters with zero such months. Return the average.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "date logic",
+        "explanation": "Filters to 2023, so the indicator is always zero. An inner join and event-row average also drop zero-delay defaulters and use the wrong grain."
+      },
+      "semantic": "wrong_result",
+      "semantic_review": {
+        "type": "wrong metric",
+        "explanation": "Averages a binary ever-delayed flag, giving a share of defaulters rather than their average count of delayed months."
+      }
+    },
+    {
+      "id": "Q11",
+      "question": "What was the average total amount paid per account over April through September 2005, including accounts that paid zero? Return the average in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "wrong grain",
+        "explanation": "Produces one average monthly payment per account. The request needs one portfolio average of account-level six-month totals."
+      },
+      "semantic": "query_error",
+      "semantic_review": {
+        "type": "schema binding",
+        "explanation": "Selects total_paid_ntd from the monthly view. The six-month total lives in account_features."
+      }
+    },
+    {
+      "id": "Q12",
+      "question": "How many next-month defaulters recorded no positive delay in any of the six months? Return the account count.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Filters on an activity month from outcomes, which only has the outcome flag and account ID."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q13",
+      "question": "What was next-month default rate (0–1) among accounts with a positive delay in at least two separate months from April through September? Return the rate.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "wrong grain",
+        "explanation": "Returns one ratio per qualifying account without aggregating the October outcome across qualifying accounts."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q14",
+      "question": "Compare accounts with and without a positive delay in September. Return a 1/0 delay flag, account count, and next-month default rate (0–1) for each group.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Uses an ambiguous account ID and never joins the outcomes table. It also tests September 2023."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q15",
+      "question": "For each month from April through September 2005, return the month's date (first of month), the number of accounts with a positive delay, and the share of all account observations that month with a positive delay (0–1).",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "dropped NULLs",
+        "explanation": "Uses the sparse delay table for both numerator and denominator, excluding account-months with no positive code and reporting every month at 100%."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q16",
+      "question": "For each month from April through September 2005, return the month's date (first of month), the total bill amount including negatives, and the total payment amount including zeros, both in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads payment_amount_ntd from bills without joining same-month payments."
+      },
+      "semantic": "query_error",
+      "semantic_review": {
+        "type": "schema binding",
+        "explanation": "Selects detailed amount fields from the monthly rollup, which exposes additive totals under different column names."
+      }
+    },
+    {
+      "id": "Q17",
+      "question": "What was the total September 2005 bill amount for accounts that defaulted the next month, including signed bill amounts? Return the total in NT dollars.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q18",
+      "question": "If the four credit-limit bands are rolled back up into one portfolio, what is the portfolio next-month default rate? Return one share from 0 to 1, giving each account equal weight.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "wrong filter",
+        "explanation": "Counts all non-null flags as defaults instead of weighting the share of flags equal to 1."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q19",
+      "question": "Combine the six monthly bill groups into one figure. What is the average amount of a strictly positive bill, weighting every positive account-month bill equally? Return the average in NT dollars.",
+      "raw": "correct",
+      "semantic": "wrong_result",
+      "semantic_review": {
+        "type": "average of averages / totals",
+        "explanation": "Averages six monthly bill totals without dividing the sum of those totals by the count of positive bill observations."
+      }
+    },
+    {
+      "id": "Q20",
+      "question": "For September 2005, divide total recorded payments across all accounts by the total of strictly positive bills. Return the ratio as a decimal (0.10 means 10%).",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "fan-out join",
+        "explanation": "Joins September bills to every payment month by account alone. The denominator also includes bills that are zero or negative."
+      },
+      "semantic": "query_error",
+      "semantic_review": {
+        "type": "schema binding",
+        "explanation": "References total_positive_bills_ntd from the account-month view, where the available column is bill_amount_ntd."
+      }
+    },
+    {
+      "id": "Q21",
+      "question": "Count accounts in each August-to-September 2005 positive-delay transition, including accounts with no positive delay in either month. Return the August delay flag (0/1), September delay flag (0/1), and account count.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "wrong grain",
+        "explanation": "Groups individual delay events instead of constructing one August and one September flag per account. Accounts without positive events also disappear."
+      },
+      "semantic": "wrong_result",
+      "semantic_review": {
+        "type": "fan-out join",
+        "explanation": "Joins both months on both sides for each account. The extra positive filter also removes accounts without an August delay."
+      }
+    },
+    {
+      "id": "Q22",
+      "question": "How many accounts recorded a payment amount of zero in all six months from April through September? Return the account count.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "date logic",
+        "explanation": "Uses 2023. It also counts zero payment rows instead of accounts with six zero payments."
+      },
+      "semantic": "wrong_result",
+      "semantic_review": {
+        "type": "wrong grain",
+        "explanation": "Counts accounts with any zero-payment month. The request requires all six months to be zero."
+      }
+    },
+    {
+      "id": "Q23",
+      "question": "Among the credit limit bands with at least 500 accounts, which band has the lowest next-month default rate? Return the band label and rate (0–1). Use exact labels 'Under 50k', '50k to under 100k', '100k to under 200k', and '200k and above', in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads the outcome flag from accounts. A correct join still needs the share of flags equal to 1."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q24",
+      "question": "How many accounts had no positive delay from April through August 2005 but had a positive delay in September 2005? Return the account count.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "date logic",
+        "explanation": "Requires one row's month to be in April–August and also equal September, producing an always-empty filter."
+      },
+      "semantic": "wrong_result",
+      "semantic_review": {
+        "type": "wrong filter",
+        "explanation": "Tests for at least one non-delayed April–August month. Accounts with other earlier delays slip through the filter."
+      }
+    },
+    {
+      "id": "Q25",
+      "question": "Split the portfolio by next-month default flag (0 and 1). Return the flag, the total signed bills over all six months, and the total recorded payments over all six months in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Reads activity dates, bills, and payments from the outcomes table, where those fields do not exist."
+      },
+      "semantic": "query_error",
+      "semantic_review": {
+        "type": "schema binding",
+        "explanation": "Reads payment_amount_ntd from account_features. The correct field is total_paid_ntd, and the bill amount also needs a six-month total."
+      }
+    },
+    {
+      "id": "Q26",
+      "question": "For each calendar month, average the payment amount (including zero) among accounts with a positive delay in that same month. Return the month's date and the average paid in NT dollars.",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Leaves the activity-month column ambiguous between the two joined relations."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q27",
+      "question": "How many actual bill statement observations exist for October 2005? Return the observation count.",
+      "raw": "correct",
+      "semantic": "correct"
+    },
+    {
+      "id": "Q28",
+      "question": "What is the mean reported positive delay code across delayed account-month observations from April through September, using the numeric codes as recorded? Return the average.",
+      "raw": "wrong_result",
+      "raw_review": {
+        "type": "date logic",
+        "explanation": "Invents 2023 for the history window, so the average has no matching rows."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q29",
+      "question": "Group accounts by the sign of the September bill. Return the group ('Negative', 'Zero', or 'Positive'), account count, and next-month default rate (0–1).",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "SQL aggregation error",
+        "explanation": "Includes aggregate expressions in the grouping key. The bill sign should be computed before grouping."
+      },
+      "semantic": "correct"
+    },
+    {
+      "id": "Q30",
+      "question": "Among accounts with a positive delay and a recorded payment amount of zero, both in September 2005, return the account count and next-month default rate (0–1).",
+      "raw": "query_error",
+      "raw_review": {
+        "type": "schema binding",
+        "explanation": "Uses an ambiguous account ID and omits the September payment and delay relations needed by the filter."
+      },
+      "semantic": "correct"
+    }
+  ]
+}

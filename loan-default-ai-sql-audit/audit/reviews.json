@@ -1,0 +1,38 @@
+{
+  "raw": {
+    "Q02": ["wrong filter", "Counts every non-null outcome as a default. The label is present for both 0 and 1."],
+    "Q03": ["schema binding", "Reads the default flag from accounts without joining outcomes."],
+    "Q08": ["schema binding", "Reads the default flag from accounts. The drafted non-null count would also include non-defaults."],
+    "Q09": ["schema binding", "Reads the default flag from positive_delays. The draft also uses 2023 and has no zero-delay cohort."],
+    "Q10": ["date logic", "Filters to 2023, so the indicator is always zero. An inner join and event-row average also drop zero-delay defaulters and use the wrong grain."],
+    "Q11": ["wrong grain", "Produces one average monthly payment per account. The request needs one portfolio average of account-level six-month totals."],
+    "Q12": ["schema binding", "Filters on an activity month from outcomes, which only has the outcome flag and account ID."],
+    "Q13": ["wrong grain", "Returns one ratio per qualifying account without aggregating the October outcome across qualifying accounts."],
+    "Q14": ["schema binding", "Uses an ambiguous account ID and never joins the outcomes table. It also tests September 2023."],
+    "Q15": ["dropped NULLs", "Uses the sparse delay table for both numerator and denominator, excluding account-months with no positive code and reporting every month at 100%."],
+    "Q16": ["schema binding", "Reads payment_amount_ntd from bills without joining same-month payments."],
+    "Q18": ["wrong filter", "Counts all non-null flags as defaults instead of weighting the share of flags equal to 1."],
+    "Q20": ["fan-out join", "Joins September bills to every payment month by account alone. The denominator also includes bills that are zero or negative."],
+    "Q21": ["wrong grain", "Groups individual delay events instead of constructing one August and one September flag per account. Accounts without positive events also disappear."],
+    "Q22": ["date logic", "Uses 2023. It also counts zero payment rows instead of accounts with six zero payments."],
+    "Q23": ["schema binding", "Reads the outcome flag from accounts. A correct join still needs the share of flags equal to 1."],
+    "Q24": ["date logic", "Requires one row's month to be in April–August and also equal September, producing an always-empty filter."],
+    "Q25": ["schema binding", "Reads activity dates, bills, and payments from the outcomes table, where those fields do not exist."],
+    "Q26": ["schema binding", "Leaves the activity-month column ambiguous between the two joined relations."],
+    "Q28": ["date logic", "Invents 2023 for the history window, so the average has no matching rows."],
+    "Q29": ["SQL aggregation error", "Includes aggregate expressions in the grouping key. The bill sign should be computed before grouping."],
+    "Q30": ["schema binding", "Uses an ambiguous account ID and omits the September payment and delay relations needed by the filter."]
+  },
+  "semantic": {
+    "Q09": ["schema binding", "Reads the October outcome from the monthly view and groups by calendar month instead of account delay count."],
+    "Q10": ["wrong metric", "Averages a binary ever-delayed flag, giving a share of defaulters rather than their average count of delayed months."],
+    "Q11": ["schema binding", "Selects total_paid_ntd from the monthly view. The six-month total lives in account_features."],
+    "Q16": ["schema binding", "Selects detailed amount fields from the monthly rollup, which exposes additive totals under different column names."],
+    "Q19": ["average of averages / totals", "Averages six monthly bill totals without dividing the sum of those totals by the count of positive bill observations."],
+    "Q20": ["schema binding", "References total_positive_bills_ntd from the account-month view, where the available column is bill_amount_ntd."],
+    "Q21": ["fan-out join", "Joins both months on both sides for each account. The extra positive filter also removes accounts without an August delay."],
+    "Q22": ["wrong grain", "Counts accounts with any zero-payment month. The request requires all six months to be zero."],
+    "Q24": ["wrong filter", "Tests for at least one non-delayed April–August month. Accounts with other earlier delays slip through the filter."],
+    "Q25": ["schema binding", "Reads payment_amount_ntd from account_features. The correct field is total_paid_ntd, and the bill amount also needs a six-month total."]
+  }
+}

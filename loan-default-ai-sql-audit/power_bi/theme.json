@@ -1,0 +1,7 @@
+{
+  "name": "Credit risk lab",
+  "dataColors": ["#12766E", "#476A9B", "#844B69", "#9C6823", "#556E84"],
+  "background": "#F7F9FC",
+  "foreground": "#13283D",
+  "tableAccent": "#12766E"
+}

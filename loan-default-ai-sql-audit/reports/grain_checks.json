@@ -1,0 +1,36 @@
+{
+  "source_zip_sha256": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602",
+  "table_rows": {
+    "raw.accounts": 30000,
+    "raw.outcomes": 30000,
+    "raw.bills": 180000,
+    "raw.payments": 180000,
+    "raw.positive_delays": 25026,
+    "analytics.account_month_activity": 180000,
+    "analytics.account_features": 30000,
+    "analytics.monthly_portfolio": 6
+  },
+  "join_rows": {
+    "Accounts before joins": 30000,
+    "Accounts joined to outcomes": 30000,
+    "Bills before joins": 180000,
+    "Bills joined to same-month payments": 180000,
+    "Bill/payment months left joined to positive delays": 180000,
+    "Monthly activity rolled up to accounts": 30000,
+    "Account rollup joined to static accounts and outcomes": 30000,
+    "Bills joined to payments on account ID alone (audit demonstration)": 1080000
+  },
+  "workbook_status_codes": {
+    "-2": 24415,
+    "-1": 34640,
+    "0": 95919,
+    "1": 3722,
+    "2": 18964,
+    "3": 1430,
+    "4": 453,
+    "5": 137,
+    "6": 74,
+    "7": 218,
+    "8": 28
+  }
+}

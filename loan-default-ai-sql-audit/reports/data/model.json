@@ -1,0 +1,30 @@
+{
+  "train_accounts": 22500,
+  "holdout_accounts": 7500,
+  "holdout_defaults": 1659,
+  "holdout_default_rate": 0.2212,
+  "roc_auc": 0.7433833022762436,
+  "average_precision": 0.49894818399324914,
+  "brier_score": 0.14268059712722753,
+  "baseline_brier_score": 0.17227056,
+  "mean_predicted_probability": 0.22175151300469104,
+  "split_seed": 42,
+  "features": [
+    "log_credit_limit",
+    "september_bill_to_limit",
+    "september_payment_to_limit",
+    "six_month_paid_to_limit",
+    "delayed_months",
+    "max_delay_code",
+    "september_delayed"
+  ],
+  "standardized_coefficients": {
+    "log_credit_limit": -0.2296047325425577,
+    "september_bill_to_limit": 0.046112679110175615,
+    "september_payment_to_limit": 0.0004137998098863176,
+    "six_month_paid_to_limit": -0.12928373594347348,
+    "delayed_months": 0.3065592759484764,
+    "max_delay_code": 0.27842376391171897,
+    "september_delayed": 0.35104658540974043
+  }
+}

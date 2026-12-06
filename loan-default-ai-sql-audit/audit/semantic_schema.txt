@@ -1,0 +1,24 @@
+analytics.account_features (one row per account; primary key account_id)
+  account_id INTEGER, credit_limit_ntd BIGINT, limit_band VARCHAR, delay_band VARCHAR,
+  september_bill_sign VARCHAR, default_next_month INTEGER,
+  delayed_months BIGINT, max_delay_code BIGINT, apr_aug_delayed_months BIGINT,
+  september_delayed BOOLEAN, zero_payment_months BIGINT, september_payment_ntd BIGINT,
+  september_bill_ntd BIGINT, total_paid_ntd HUGEINT, total_bill_ntd HUGEINT,
+  total_positive_bills_ntd HUGEINT, positive_bill_months BIGINT
+
+analytics.account_month_activity (one row per account per month; key account_id, activity_month)
+  account_id INTEGER, activity_month DATE, bill_amount_ntd BIGINT,
+  payment_amount_ntd BIGINT, positive_delay_code BIGINT, delayed BOOLEAN
+
+analytics.monthly_portfolio (one row per month; key activity_month)
+  activity_month DATE, account_months BIGINT, delayed_account_months BIGINT,
+  total_bill_ntd HUGEINT, total_paid_ntd HUGEINT, total_positive_bills_ntd HUGEINT,
+  positive_bill_months BIGINT
+
+Definitions:
+- Observed activity months are first-of-month dates from April to September 2005 inclusive.
+- default_next_month: 1 for October default, 0 otherwise. Default rate is sum of the flag divided by count of accounts, or AVG(flag) at account grain. Weight rollups by account counts.
+- delayed is true only for a recorded positive delay code. Non-positive codes map to false and positive_delay_code = 0. Zero-delay accounts are present in both detailed views. delayed_months counts account-months with delayed = true, and apr_aug_delayed_months restricts this count to April–August.
+- limit_band uses the four bands Under 50k (<50000), 50k to under 100k (<100000), 100k to under 200k (<200000), and 200k and above.
+- Bills are signed and payments can be zero. Use positive_bill_months and total_positive_bills_ntd to weight averages across groups of strictly positive bills.
+- Match activity across months or outcomes by account_id. Use account_features for account-level default rates. If using monthly rows, first reduce to one row per account when counting or averaging across accounts.
