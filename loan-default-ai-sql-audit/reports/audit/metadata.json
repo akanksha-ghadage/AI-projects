@@ -1,0 +1,15 @@
+{
+  "started_utc": "2026-12-06T11:37:28.651871+00:00",
+  "model": "qwen2.5-coder-3b-instruct-q4_k_m",
+  "backend": "llama.cpp b13026",
+  "model_revision": "f74adce6aa16316c625447af059dbebe4983757c",
+  "temperature": 0,
+  "max_output_tokens": 650,
+  "system_prompt": "Write a single read-only DuckDB SELECT query that answers the question using only the supplied schema. Output only SQL and no explanation. Use the output columns requested in the question, in their specified order.",
+  "questions_sha256": "83da2dcd08e23fc16eaba6068b761e58fcc72ff997683e608eca6e7e2faa6c01",
+  "schema_sha256": {
+    "raw": "8158e57156bbe11978951ebd440885fe4f672fdf49043ac0f9ff1147a5d70fe7",
+    "semantic": "f7ce339e0ecceebb091ea8f23c02626275e6f5692a2d858410404e4d05d6d9c8"
+  },
+  "data_source_sha256": "56c885f84457f6680f8438f02bfcdac9579323d8a94465ee5f26e32baa727602"
+}

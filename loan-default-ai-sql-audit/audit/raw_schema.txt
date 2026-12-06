@@ -1,0 +1,5 @@
+raw.accounts(account_id INTEGER PRIMARY KEY, credit_limit_ntd BIGINT)
+raw.outcomes(account_id INTEGER PRIMARY KEY references raw.accounts, default_next_month INTEGER)
+raw.bills(account_id INTEGER references raw.accounts, activity_month DATE, bill_amount_ntd BIGINT, PRIMARY KEY(account_id, activity_month))
+raw.payments(account_id INTEGER references raw.accounts, activity_month DATE, payment_amount_ntd BIGINT, PRIMARY KEY(account_id, activity_month))
+raw.positive_delays(account_id INTEGER references raw.accounts, activity_month DATE, delay_code BIGINT, PRIMARY KEY(account_id, activity_month))

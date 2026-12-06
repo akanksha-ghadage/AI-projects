@@ -1,0 +1,16 @@
+SegmentID,SegmentType,Segment,SegmentOrder
+1,Credit limit,Under 50k,1
+2,Credit limit,50k to under 100k,2
+3,Credit limit,100k to under 200k,3
+4,Credit limit,200k and above,4
+5,Delayed months,0 months,1
+6,Delayed months,1 month,2
+7,Delayed months,2 months,3
+8,Delayed months,3+ months,4
+9,September status,No positive delay,1
+10,September status,Positive delay,2
+11,April–August history,No prior positive delay,1
+12,April–August history,Prior positive delay,2
+13,September bill,Negative,1
+14,September bill,Zero,2
+15,September bill,Positive,3

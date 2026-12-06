@@ -1,0 +1,66 @@
+<style>
+:root {
+  --cr-ink: #172c27;
+  --cr-secondary: #40564d;
+  --cr-paper: #f5f6f0;
+  --cr-accent: #226c55;
+  --cr-border: #dce5dc;
+}
+.stApp {background: var(--cr-paper);}
+.stApp [data-testid="stHeader"] {background: transparent;}
+.block-container {max-width: 1240px; padding-top: 2.7rem; padding-bottom: 2.3rem;}
+.credit-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;
+  gap: 1.35rem; padding: clamp(1.4rem, 4vw, 2.65rem);
+  border-radius: 18px; background: #143a31; color: #f4fff8;
+}
+.credit-hero .credit-context {color: #b8e3cd; font-size: .86rem; font-weight: 650;}
+.credit-hero h1 {
+  color: #f4fff8 !important; font-weight: 750; font-size: clamp(2.1rem, 6vw, 3.65rem);
+  line-height: .98; letter-spacing: -.065em; padding: .55rem 0 .65rem; margin: 0;
+}
+.credit-hero .credit-intro {color: #e3f1e8; margin: 0; max-width: 43rem; line-height: 1.5;}
+.credit-hero .credit-reference {
+  color: #e3f1e8; border-left: 1px solid #6d9f86;
+  padding: .15rem 0 .18rem 1.3rem; min-width: 10rem; line-height: 1.2;
+}
+.credit-reference strong {display: block; color: #f4fff8; font-size: 1.85rem; letter-spacing: -.045em;}
+.credit-reference span {display: block; color: #c4dacf; font-size: .8rem; margin-top: .36rem;}
+.stApp [data-testid="stTabs"] [role="tab"] {
+  min-height: 44px; font-weight: 650; color: var(--cr-ink);
+}
+.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] {color: var(--cr-accent);}
+.stApp [data-testid="stMetric"] {
+  min-height: 94px; border-radius: 11px; border: 1px solid var(--cr-border);
+  background: #fff; color: var(--cr-ink); padding: .85rem 1rem; font-variant-numeric: tabular-nums;
+}
+.stApp [data-testid="stMetricValue"] {font-size: clamp(1.22rem, 2.7vw, 1.75rem); letter-spacing: -.04em;}
+.stApp h2, .stApp h3 {letter-spacing: -.035em; color: var(--cr-ink);}
+.stApp a {text-underline-offset: 3px;}
+.stApp [data-testid="stMain"] :is(
+  [data-testid="stMetric"] :is([data-testid="stMetricLabel"], [data-testid="stMetricValue"]),
+  [data-testid="stWidgetLabel"],
+  [data-testid="stExpander"] summary,
+  [data-testid="stElementContainer"] > [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"],
+  [data-testid="stText"]
+) p {color: var(--cr-ink);}
+.stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] p {color: var(--cr-secondary);}
+.stApp [data-testid="stMain"] [data-testid="stVegaLiteChart"]
+  :is(.role-axis-label, .role-legend-label) text {fill: var(--cr-secondary);}
+.stApp [data-testid="stMain"] [data-testid="stVegaLiteChart"]
+  :is(.role-axis-title, .role-legend-title) text {fill: var(--cr-ink);}
+@media (max-width: 640px) {
+  .block-container {padding-left: .9rem; padding-right: .9rem; padding-top: 2rem;}
+  .credit-hero {grid-template-columns: 1fr; gap: .85rem;}
+  .credit-hero .credit-reference {border-left: 0; border-top: 1px solid #6d9f86; padding: .75rem 0 0;}
+  .credit-reference strong {display: inline; font-size: 1.32rem;}
+  .credit-reference span {display: inline; margin-left: .4rem;}
+  .stApp [data-testid="stTabs"] [role="tab"] {min-height: 39px; font-size: .82rem;}
+  .stApp [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem;
+  }
+  .stApp [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"])
+      > [data-testid="stColumn"] {width: auto !important; min-width: 0 !important;}
+  .stApp [data-testid="stMetric"] {min-height: 75px; padding: .64rem;}
+}
+</style>

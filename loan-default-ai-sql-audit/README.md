@@ -1,0 +1,54 @@
+# Credit Risk Lab
+
+**Question.** Which repayment patterns preceded credit-card default, and could an AI answer the same business questions correctly in SQL?
+
+**Answer.** Among 30,000 Taiwanese credit-card accounts, next-month default was **60.0%** for accounts with a recorded delay in at least three months and **11.7%** for accounts with none. On the same 30 SQL questions, one model went from **8/30 correct** with the raw tables to **20/30** with documented dbt views. Five queries still ran and returned wrong answers.
+
+**[Open the live dashboard](https://credit-risk-lab-akanksha.streamlit.app/)** · [One-page decision memo](reports/decision_memo.pdf) · [SQL audit report](audit/REPORT.md)
+
+[![Credit Risk Lab preview. Next-month default was 11.7% with no delayed months and 60.0% with three or more. The SQL audit went from 8 of 30 correct with the raw schema to 20 of 30 with documented views.](docs/portfolio-preview.png)](https://credit-risk-lab-akanksha.streamlit.app/)
+
+## Explore the dashboard
+
+- **Portfolio.** Click a heatmap cell to filter by credit limit and delayed months. The account count, default rate, and gap versus the portfolio update together.
+- **Risk review.** Move the slider to see how many defaults a review queue of that size captured on the held-out data.
+- **Ask the data.** Build a cohort query, read the SQL, and download results as CSV. Saved questions and the query builder run without an API key. Free-text AI questions use an optional model endpoint. [Local model setup](docs/run_and_deploy.md)
+- **SQL audit.** Filter questions by whether the documented views fixed the answer, failed again, or introduced a regression. Compare the SQL and output with the reference answer.
+
+## What I checked
+
+**The joins.** Bills and payments each contain one observation per account and month. Joining on account ID alone produces **1,080,000 rows**. Joining on account and month produces **180,000**. Six months of records explain the sixfold difference. [Schema and grain](docs/schema.md) · [Join checks](reports/grain_checks.json)
+
+**The risk model.** Logistic regression reached **0.743 ROC AUC** on 7,500 held-out accounts. Reviewing the highest-scored 10% would have covered **466 of 1,659 defaults (28.1%)** in that holdout. The full cohort default rate was **22.12%**. This was a random holdout from one historical cohort, so it does not establish how the model would perform on newer accounts. [Metric definitions](docs/metrics.md) · [Decile results](reports/data/deciles.csv)
+
+**The AI's answers.** I ran Qwen2.5-Coder-3B on the same 30 questions with the raw schema and with documented dbt views. The benchmark compares executed results. For example, a query divided delayed accounts by rows from the delay-only table and reported **100%** for every month. The documented view supplied the full denominator. [Questions and reference SQL](audit/questions.json) · [Answer key outputs](reports/audit/answer_key.json) · [Both runs and failure breakdown](audit/REPORT.md)
+
+## Run it locally
+
+From this project directory, use Python 3.12.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r app/requirements.txt
+python -m streamlit run app/streamlit_app.py
+```
+
+<details>
+<summary>Rebuild the DuckDB analysis and run the checks</summary>
+
+```bash
+python -m pip install -r requirements.txt
+python -m src.load
+python -m src.risk
+python -m src.export_power_bi
+python -m pytest -q
+```
+
+The loader downloads the official workbook and verifies table grain with 16 dbt tests. Use `python -m src.load --archive /path/to/uci-350.zip` to provide a local copy. [Reproduce the SQL audit](docs/run_and_deploy.md) · [Power BI import kit](power_bi/README.md)
+
+</details>
+
+## Data source
+
+I-Cheng Yeh (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository. The analysis uses April–September 2005 repayment history and next-month default. Amounts are in New Taiwan dollars. The workbook was reshaped into five tables, and the public query tool uses derived aggregates. [Dataset and licence](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) · [DOI](https://doi.org/10.24432/C55S3H) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

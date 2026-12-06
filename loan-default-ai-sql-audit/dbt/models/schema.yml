@@ -1,0 +1,33 @@
+version: 2
+models:
+  - name: account_month_activity
+    description: One observation per account and month. Bills and payments use the complete key. A missing positive delay event becomes zero.
+    columns:
+      - name: account_id
+        data_tests: [not_null]
+      - name: activity_month
+        data_tests: [not_null]
+      - name: delayed
+        data_tests: [not_null]
+      - name: payment_amount_ntd
+        data_tests: [not_null]
+  - name: account_features
+    description: One account with April to September history and a separate October outcome.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: default_next_month
+        data_tests: [not_null]
+      - name: delayed_months
+        data_tests: [not_null]
+      - name: max_delay_code
+        data_tests: [not_null]
+      - name: september_delayed
+        data_tests: [not_null]
+  - name: monthly_portfolio
+    description: One calendar month with additive amounts and counts.
+    columns:
+      - name: activity_month
+        data_tests: [unique, not_null]
+      - name: account_months
+        data_tests: [not_null]
