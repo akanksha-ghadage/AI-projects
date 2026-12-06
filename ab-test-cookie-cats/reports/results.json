@@ -1,0 +1,182 @@
+{
+  "power": {
+    "baseline": 0.19,
+    "mde": 0.01,
+    "n_needed_per_group": 24641,
+    "n_control": 44700,
+    "n_treatment": 45489,
+    "achieved_power": 0.9663719548835888,
+    "mde_at_actual_n": 0.0073736127586110705,
+    "n_needed_guardrail": 38926
+  },
+  "srm": {
+    "chi2": 6.9024049496058275,
+    "p": 0.008607987810836262,
+    "treatment_share": 0.5043741476233243
+  },
+  "integrity": {
+    "duplicate_rows": 0,
+    "duplicate_ids": 0,
+    "users_in_both_groups": 0,
+    "missing": 0
+  },
+  "retention_7": {
+    "x_c": 8502,
+    "n_c": 44700,
+    "x_t": 8279,
+    "n_t": 45489,
+    "p_c": 0.19020134228187918,
+    "p_t": 0.18200004396667327,
+    "diff": -0.008201298315205913,
+    "rel_lift": -0.043119034896460164,
+    "ci_low": -0.013281552418885545,
+    "ci_high": -0.0031210442115262808,
+    "rel_ci_low": -0.06889115043161786,
+    "rel_ci_high": -0.01663357425727363,
+    "z": -3.164358912748191,
+    "p_value": 0.001554249975614329,
+    "newcombe_ci": [
+      -0.013281940871914826,
+      -0.0031213026887613
+    ],
+    "bootstrap_ci": [
+      -0.01335625406009358,
+      -0.0031113273051778362
+    ],
+    "permutation_p": 0.0021995600879824036
+  },
+  "retention_1": {
+    "x_c": 20034,
+    "n_c": 44700,
+    "x_t": 20119,
+    "n_t": 45489,
+    "p_c": 0.4481879194630872,
+    "p_t": 0.44228274967574577,
+    "diff": -0.005905169787341458,
+    "rel_lift": -0.01317565585974659,
+    "ci_low": -0.012392439449445217,
+    "ci_high": 0.0005820998747623016,
+    "rel_ci_low": -0.027449855941144796,
+    "rel_ci_high": 0.0013080478541465101,
+    "z": -1.7840862247974725,
+    "p_value": 0.07440965529691913,
+    "noninf_margin": 0.01,
+    "noninf_z": 1.2371490870035098,
+    "noninf_p": 0.10801586948715636
+  },
+  "deep_dive": {
+    "srm_by_segment": [
+      {
+        "segment": "reached round 30",
+        "gate_30": 16656,
+        "gate_40": 16613,
+        "gap": -43,
+        "srm_p": 0.8136279828139132
+      },
+      {
+        "segment": "stopped before round 30",
+        "gate_30": 28044,
+        "gate_40": 28876,
+        "gap": 832,
+        "srm_p": 0.00048790069319671074
+      }
+    ],
+    "forest": [
+      {
+        "population": "All players (headline)",
+        "n": 90189,
+        "gate_30": 0.19020134228187918,
+        "gate_40": 0.18200004396667327,
+        "diff_pp": -0.8201298315205913,
+        "ci_low_pp": -1.3281552418885545,
+        "ci_high_pp": -0.3121044211526281,
+        "p_value": 0.001554249975614329
+      },
+      {
+        "population": "Reached round 30 (exposed to a gate)",
+        "n": 33269,
+        "gate_30": 0.4387608069164265,
+        "gate_40": 0.4300246794678866,
+        "diff_pp": -0.873612744853991,
+        "ci_low_pp": -1.9388340025016473,
+        "ci_high_pp": 0.19160851279366523,
+        "p_value": 0.10797874787534656
+      },
+      {
+        "population": "Stopped before round 30 (never saw a gate)",
+        "n": 56920,
+        "gate_30": 0.042575952075310224,
+        "gate_40": 0.039305998060673225,
+        "diff_pp": -0.3269954014636999,
+        "ci_low_pp": -0.6526823347794191,
+        "ci_high_pp": -0.0013084681479806626,
+        "p_value": 0.04896787766058105
+      }
+    ],
+    "share_exposed": 0.3688809056536828,
+    "triggered_diluted_pp": -0.32225906051233993,
+    "mix_adjusted_pp": -0.5286321021395229
+  },
+  "bayes": {
+    "retention_1": {
+      "p_treatment_better": 0.037535,
+      "expected_loss_ship_treatment": 0.005944005446407266,
+      "expected_loss_keep_control": 4.8739438470200464e-05,
+      "diff_ci95": [
+        -0.012372462932754423,
+        0.000586618962540691
+      ]
+    },
+    "retention_7": {
+      "p_treatment_better": 0.0007,
+      "expected_loss_ship_treatment": 0.008187856722228062,
+      "expected_loss_keep_control": 4.997354039903934e-07,
+      "diff_ci95": [
+        -0.013269068562029893,
+        -0.0031036099704810855
+      ]
+    }
+  },
+  "holm": {
+    "retention_7 (all)": 0.004662749926842987,
+    "retention_1 (all)": 0.14881931059383827,
+    "retention_7 (reached 30)": 0.14881931059383827
+  },
+  "engagement": {
+    "median_c": 17.0,
+    "median_t": 16.0,
+    "mannwhitney_p": 0.05020880772044255
+  },
+  "peeking": [
+    {
+      "fpr_peeking": 0.058,
+      "fpr_fixed_horizon": 0.058,
+      "looks": 1
+    },
+    {
+      "fpr_peeking": 0.085,
+      "fpr_fixed_horizon": 0.054,
+      "looks": 2
+    },
+    {
+      "fpr_peeking": 0.137,
+      "fpr_fixed_horizon": 0.054,
+      "looks": 5
+    },
+    {
+      "fpr_peeking": 0.202,
+      "fpr_fixed_horizon": 0.044,
+      "looks": 10
+    },
+    {
+      "fpr_peeking": 0.247,
+      "fpr_fixed_horizon": 0.053,
+      "looks": 20
+    },
+    {
+      "fpr_peeking": 0.353,
+      "fpr_fixed_horizon": 0.047,
+      "looks": 50
+    }
+  ]
+}

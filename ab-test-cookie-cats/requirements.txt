@@ -1,0 +1,10 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+statsmodels>=0.14
+matplotlib>=3.8
+streamlit>=1.36
+altair>=5
+jupyter
+jupytext
+pytest
