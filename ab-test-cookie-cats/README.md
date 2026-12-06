@@ -4,7 +4,7 @@
 
 **Answer.** No. Moving the gate lowered 7-day retention by **0.82 percentage points** (19.02% → 18.20%, 95% CI −1.33 to −0.31, p = 0.002), and the 1-day retention guardrail failed its non-inferiority test. But the test also **failed its sample ratio check** (p = 0.009). I traced the whole imbalance to players who quit before level 30 and never saw either gate, which means the headline overstates the harm. The corrected estimate is about **−0.3 to −0.5 pp**. Still negative, still don't ship, and fix the assignment bug before the next test.
 
-→ [One-page decision memo](reports/02_decision_memo.md) · [Full analysis notebook](notebooks/cookie_cats_ab_test.ipynb) · [Pre-registered plan](reports/01_pre_registration.md) · [Sample-size calculator app](app/streamlit_app.py)
+→ [One-page decision memo](reports/02_decision_memo.md) · [Full analysis notebook](notebooks/cookie_cats_ab_test.ipynb) · [Pre-registered plan](reports/01_pre_registration.md) · **[Live calculator app](https://ab-test-sample-size-calculator.streamlit.app/)**
 
 ![Effect by population](reports/figures/03_forest_triggered.png)
 
@@ -38,6 +38,8 @@ Most public analyses of this dataset run a bootstrap, find that gate_30 wins, an
 
 ## The calculator (public piece)
 
+**Live: https://ab-test-sample-size-calculator.streamlit.app/**
+
 A Streamlit app anyone can use, with a plain-language explanation next to every number:
 
 * **Plan a test:** users per group and days to run, from baseline, MDE (absolute or relative), α, power, split and daily traffic. Includes a chart of sample size against effect size.
@@ -55,7 +57,7 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-**Deploy it free:** push this repo to GitHub, go to [share.streamlit.io](https://share.streamlit.io), choose "Create app", pick this repo, and set the main file to `ab-test-cookie-cats/app/streamlit_app.py`. It uses `app/requirements.txt`.
+Deployed on Streamlit Community Cloud from `main`, main file `ab-test-cookie-cats/app/streamlit_app.py`, dependencies from `app/requirements.txt`. Every push to `main` redeploys it.
 
 ## Bonus: a real, small experiment
 
