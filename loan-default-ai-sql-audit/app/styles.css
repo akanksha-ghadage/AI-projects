@@ -1,6 +1,7 @@
 <style>
 :root {
   --cr-ink: #172c27;
+  --cr-secondary: #40564d;
   --cr-paper: #f5f6f0;
   --cr-accent: #226c55;
   --cr-border: #dce5dc;
@@ -36,6 +37,18 @@
 .stApp [data-testid="stMetricValue"] {font-size: clamp(1.22rem, 2.7vw, 1.75rem); letter-spacing: -.04em;}
 .stApp h2, .stApp h3 {letter-spacing: -.035em; color: var(--cr-ink);}
 .stApp a {text-underline-offset: 3px;}
+.stApp [data-testid="stMain"] :is(
+  [data-testid="stMetric"] :is([data-testid="stMetricLabel"], [data-testid="stMetricValue"]),
+  [data-testid="stWidgetLabel"],
+  [data-testid="stExpander"] summary,
+  [data-testid="stElementContainer"] > [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"],
+  [data-testid="stText"]
+) p {color: var(--cr-ink);}
+.stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] p {color: var(--cr-secondary);}
+.stApp [data-testid="stMain"] [data-testid="stVegaLiteChart"]
+  :is(.role-axis-label, .role-legend-label) text {fill: var(--cr-secondary);}
+.stApp [data-testid="stMain"] [data-testid="stVegaLiteChart"]
+  :is(.role-axis-title, .role-legend-title) text {fill: var(--cr-ink);}
 @media (max-width: 640px) {
   .block-container {padding-left: .9rem; padding-right: .9rem; padding-top: 2rem;}
   .credit-hero {grid-template-columns: 1fr; gap: .85rem;}
