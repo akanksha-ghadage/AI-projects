@@ -51,4 +51,4 @@ The loader downloads the official workbook and verifies table grain with 16 dbt 
 
 ## Data source
 
-I-Cheng Yeh (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository. The analysis uses April–September 2005 repayment history and next-month default. Amounts are in New Taiwan dollars. The workbook was reshaped into five tables, and the public query tool uses derived aggregates. [Dataset and licence](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) · [DOI](https://doi.org/10.24432/C55S3H) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+I-Cheng Yeh (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository. The analysis uses April–September 2005 repayment history and next-month default. Amounts are in New Taiwan dollars. The workbook was reshaped into five tables, and the public query tool uses derived aggregates. [Sample rows from each table](samples/README.md) [Dataset and licence](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) · [DOI](https://doi.org/10.24432/C55S3H) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
