@@ -103,6 +103,32 @@ class Answer:
     error: str | None = None
     model: str | None = None
     latency_s: float = 0.0
+    quota: object = None  # QuotaError when the free-tier limit stopped this answer
+
+
+class QuotaError(AssistantError):
+    """Every model hit its free-tier limit. retry_s is Google's suggested wait; per_day means
+    the daily limit is used up, so waiting a minute will not help."""
+
+    def __init__(self, message, retry_s=60.0, per_day=False):
+        super().__init__(message)
+        self.retry_s, self.per_day = retry_s, per_day
+
+
+def _quota_info(body: bytes):
+    """Read Google's 429 body: suggested retry delay in seconds, and whether a daily quota ran out."""
+    retry_s, per_day = 60.0, False
+    try:
+        details = json.loads(body).get("error", {}).get("details", [])
+    except ValueError:
+        return retry_s, per_day
+    for d in details:
+        if d.get("@type", "").endswith("RetryInfo") and d.get("retryDelay", "").endswith("s"):
+            retry_s = float(d["retryDelay"][:-1])
+        for v in d.get("violations", []):
+            if "PerDay" in v.get("quotaId", ""):
+                per_day = True
+    return retry_s, per_day
 
 
 def _post(url, payload, api_key, timeout=35):
@@ -158,6 +184,8 @@ class Gemini:
 
     # The model that last worked, shared across sessions so later questions skip slow fallbacks.
     working_model: str | None = None
+    # Models that answered 404 (retired or not offered to this key); skipped from then on.
+    retired: set = set()
 
     def _candidates(self):
         first = [m for m in (Gemini.working_model, self.model) if m]
@@ -168,12 +196,13 @@ class Gemini:
         # Prefer stable names over previews and aliases; keep Flash before Flash-Lite.
         def rank(name):
             return ("preview" in name or "exp" in name, "latest" in name, "lite" in name, name)
-        return list(dict.fromkeys(first + sorted(listed, key=rank)))[:6]
+        names = [m for m in dict.fromkeys(first + sorted(listed, key=rank)) if m not in Gemini.retired]
+        return names[:8]
 
     def generate(self, prompt: str) -> str:
         """Try the last working model, then the configured one, then other Flash models this key
         can use. Moves on when a model is missing (404), overloaded (500/503) or too slow."""
-        last = None
+        last, quota = None, []
         for name in self._candidates():
             try:
                 text = self._call(name, prompt)
@@ -181,10 +210,15 @@ class Gemini:
                 return text
             except HTTPError as exc:
                 last = exc
-                print(f"Gemini {name} HTTP {exc.code}: {exc.read()[:300]!r}", file=sys.stderr)
+                body = exc.read()
+                print(f"Gemini {name} HTTP {exc.code}: {body[:300]!r}", file=sys.stderr)
+                if exc.code == 404:
+                    Gemini.retired.add(name)
                 if exc.code == 429:
-                    raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
-                if exc.code not in (404, 500, 503):
+                    # Each model has its own free-tier quota, so try the next one.
+                    quota.append(_quota_info(body))
+                    print(f"Gemini {name} quota: retry in {quota[-1][0]:.0f} s, daily limit: {quota[-1][1]}", file=sys.stderr)
+                elif exc.code not in (404, 500, 503):
                     break
             except (URLError, TimeoutError) as exc:
                 last = exc
@@ -194,6 +228,12 @@ class Gemini:
                 raise AssistantError("Gemini sent a response the app could not read.") from exc
             if Gemini.working_model == name:
                 Gemini.working_model = None
+        if quota:
+            per_day = all(pd for _, pd in quota)
+            wait = min(r for r, _ in quota)
+            msg = ("Gemini's free daily quota is used up. Try again tomorrow." if per_day
+                   else "Gemini's free quota is used up for now. Try again in a minute.")
+            raise QuotaError(msg, retry_s=wait, per_day=per_day)
         if isinstance(last, HTTPError):
             raise AssistantError(f"Gemini returned HTTP {last.code}. Try again in a minute.")
         raise AssistantError("Gemini did not answer in time. Try again in a minute.")
@@ -221,6 +261,7 @@ def ask(question: str, llm, database: Path) -> Answer:
         obj = parse_reply(llm.generate(build_prompt(question)))
     except (AssistantError, json.JSONDecodeError) as exc:
         ans.error = str(exc)
+        ans.quota = exc if isinstance(exc, QuotaError) else None
         ans.latency_s = round(time.time() - start, 2)
         return ans
     ans.model = getattr(llm, "model", None)

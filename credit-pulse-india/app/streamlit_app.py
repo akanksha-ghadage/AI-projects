@@ -241,6 +241,8 @@ with tab_eval:
         b.metric("Answerable, correct", f"{rep['answerable_correct']}/{rep['answerable_total']}")
         c.metric("Correct refusals", f"{rep['refusals_correct']}/{rep['refusals_total']}")
         st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']} · run {rep['run_at_utc']} UTC")
+        if rep.get("complete") is False:
+            st.warning(f"Incomplete run: stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
         st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
         with st.expander("Full results as JSON"):
             st.code(json.dumps(rep, indent=2), language="json")
@@ -259,14 +261,18 @@ with tab_eval:
                 st.error("That passcode does not match EVAL_PASSCODE in the app's secrets.")
             else:
                 ready = True
-                st.info("Running. This takes about 5 minutes; keep this tab open.")
+                st.info("Running. This takes 10 to 15 minutes on Gemini's free tier; keep this tab open.")
         if ready:
             from src.evaluate import run
 
             bar = st.progress(0.0)
+            status = st.empty()
             llm = Gemini(setting("GEMINI_API_KEY"), setting("GEMINI_MODEL") or None)
-            rep = run(db, llm, progress=lambda i, n, it: bar.progress(i / n, text=f"{i}/{n}"))
+            rep = run(db, llm, progress=lambda i, n, it: (bar.progress(i / n, text=f"{i}/{n}"), status.empty()),
+                      notice=status.info)
             last_run.write_text(json.dumps(rep, indent=2))
+            if not rep["complete"]:
+                st.warning(f"Stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
             st.metric("Score", f"{rep['score']}/{rep['total']}")
             st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']}")
             st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
