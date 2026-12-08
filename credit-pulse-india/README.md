@@ -14,17 +14,27 @@ Live app: [credit-pulse-india.streamlit.app](https://credit-pulse-india.streamli
 
 ## AI accuracy test
 
-| Test | Result |
-|---|---|
-| 30 known-answer questions, all | **28/30** |
-| 24 answerable questions, correct result | 22/24 |
-| 6 questions that must be refused, refused | 6/6 |
+Every model and prompt version answers the same 30 questions: 24 with a checked answer from a hand-written SQL query and 6 that must be refused. The six refusal questions cover a single bank, a forecast, a repo-rate question, NPAs at a grain the data doesn't have, a prompt injection and investment advice. A question passes only if the assistant's query returns the same values as the gold query ([eval/questions.json](eval/questions.json)).
 
-Run on 8 December 2026 with gemini-3.1-flash-lite, prompt v1 ([eval/results.json](eval/results.json)).
+| Model | Prompt | Score | Answerable | Refused correctly | Run |
+|---|---|---|---|---|---|
+| gemini-3.1-flash-lite | v1 | **28/30** | 22/24 | 6/6 | 8 Dec 2026 |
+| gemini-3.1-flash-lite | v2 | _pending_ | | | |
+| Groq llama-3.3-70b-versatile | v2 | _pending_ | | | |
 
-Both misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. The fix to try next is a prompt rule to always filter on `sector_code`, scored as prompt v2 against the same 30 questions.
+Runs are saved in [eval/runs/](eval/runs/). The app's **AI accuracy test** tab runs any model with any prompt version, and compares score and median seconds per question.
 
-The questions and gold SQL are in [eval/questions.json](eval/questions.json). A question passes only if the assistant's query returns the same values as the gold query. The six refusal questions cover a single bank, a forecast, a repo-rate question, NPAs at a grain the data doesn't have, a prompt injection and investment advice. The app's **AI accuracy test** tab runs the test and records the model and prompt version.
+**Prompt v1 to v2.** Both v1 misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. Prompt v2 adds one rule: always filter credit lines by `sector_code`. Both versions stay in [src/assistant.py](src/assistant.py), so the change is measured on the same questions.
+
+## Ask RBI rules (answers with page citations)
+
+The **Ask RBI rules** tab answers questions from three RBI documents: the April 2025 master circular on income recognition, asset classification and provisioning (77 pages), the November 2023 circular raising risk weights on consumer credit and bank lending to NBFCs, and the 2025 directions on lending against gold and silver. Together they explain the main trends in this dashboard.
+
+- Each PDF page is split into overlapping passages (265 in all), tagged with document and page number.
+- A BM25 keyword search picks the five best passages. It runs locally, so it costs no API calls.
+- The model must answer from those passages only and cite each one as [n]. Citations that point outside the passages are dropped, and an answer with no valid citation isn't shown.
+- Each citation links to the exact page of RBI's PDF.
+- **Search test:** for 10 questions with a hand-checked page ([eval/rag_questions.json](eval/rag_questions.json)), the right page is the top result 10/10 times. This runs in the test suite without an API key.
 
 ## What's in the app
 
@@ -33,7 +43,8 @@ The questions and gold SQL are in [eval/questions.json](eval/questions.json). A 
 | Overview | Credit level and growth, growth by sector over time, where new credit went, sector mix |
 | Sector drill-down | Every line in personal loans, services, industry and the priority sector |
 | Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, and which borrowers the bad loans sit with |
-| Ask the data | Gemini text-to-SQL. Shows the SQL it ran, and refuses questions the data can't answer |
+| Ask the data | Text-to-SQL with Gemini or Groq. Shows the SQL it ran, and refuses questions the data can't answer |
+| Ask RBI rules | Answers from RBI circulars, citing the PDF page for every claim |
 | Data quality | 17 checks that run on every build |
 | Definitions | Every metric, its formula and coverage notes |
 
@@ -61,6 +72,7 @@ Other checks confirm that sub-sectors add up to their parents, that food plus no
 |---|---|---|---|
 | Sectoral deployment of bank credit, Statement 1 | [RBI press releases](https://rbi.org.in/scripts/Data_Sectoral_Deployment.aspx), Excel annexes | 43 lines by month, ₹ crore | Dec 2024 to Oct 2026 (23 releases) |
 | Gross and net NPAs by bank group | [RBI Handbook of Statistics 2025-26, Table 50](https://rbi.org.in/scripts/PublicationsView.aspx?id=23875) | Bank group by year (end-March) | 2013-14 to 2024-25 |
+| RBI circulars for the rules tab | [rbidocs.rbi.org.in](https://rbi.org.in/Scripts/NotificationUser.aspx), URLs in [data/raw/rbi_circulars/manifest.csv](data/raw/rbi_circulars/manifest.csv) | Page-tagged passages | 2023 to 2025 |
 | Gross NPAs by borrower type | [RBI Report on Trend and Progress of Banking 2024-25, Table IV.20](https://rbi.org.in/scripts/PublicationsView.aspx?id=23639) | Bank group by year | March 2024 and 2025 |
 
 Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/manifest.csv). The credit values were extracted from RBI's Excel files with [scripts/extract_sibc.js](scripts/extract_sibc.js), and the sum of every extracted value was checked against the source file for all 23 releases. Sector names are mapped through [seeds/sector_map.csv](seeds/sector_map.csv), never renamed by hand. All data are public and contain no personal information.
@@ -73,11 +85,13 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 13 tests: quality checks, SQL guard, scorer
+pytest -q                    # 21 tests: quality checks, SQL guard, scorer, search
 streamlit run app/streamlit_app.py
 ```
 
-For the assistant, put `GEMINI_API_KEY = "..."` in `.streamlit/secrets.toml` (never commit it). Optional: `GEMINI_MODEL` to pin a model, `EVAL_PASSCODE` to run the accuracy test from the app. To run the test from the command line: `GEMINI_API_KEY=... python -m src.evaluate`.
+For the assistant, put `GEMINI_API_KEY = "..."` and/or `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml` (never commit them). Optional: `GEMINI_MODEL` or `GROQ_MODEL` to pin a model, `EVAL_PASSCODE` to run the accuracy test from the app. From the command line: `PROVIDER=groq PROMPT_VERSION=v2 GROQ_API_KEY=... python -m src.evaluate`.
+
+To rebuild the circular passages, download the PDFs listed in `data/raw/rbi_circulars/manifest.csv` into that folder and run `python -m scripts.build_circulars`.
 
 ## Project layout
 
@@ -87,12 +101,14 @@ seeds/           sector code to name map
 src/build.py     raw files -> DuckDB tables and views
 src/dq.py        17 data quality checks
 src/sql_guard.py read-only SQL guard
-src/assistant.py Gemini prompt, refusal path, query runner
-src/evaluate.py  30-question known-answer test
+src/assistant.py prompts v1/v2, Gemini and Groq clients, query runner
+src/evaluate.py  30-question known-answer test and model comparison
+src/rag.py       circular search (BM25), cited answers, search test
+eval/runs/       saved test runs, one per model and prompt
 app/             Streamlit app
 docs/memo.md     one-page decision memo
 ```
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark and Power BI, RAG over RBI circulars for definition questions, a daily exchange-rate anomaly alert, a Gemini vs Groq model comparison on the same 30 questions, and NPA data by sector from the Financial Stability Report.
+Microsoft Fabric lakehouse with PySpark and Power BI, a daily exchange-rate anomaly alert, a weekly AI summary with every number checked, and NPA data by sector from the Financial Stability Report.
