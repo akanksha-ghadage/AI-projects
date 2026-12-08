@@ -82,7 +82,7 @@ def score_one(q, answer, database):
     return ok, "match" if ok else "different result"
 
 
-def run(database: Path, llm, pause_s: float = 4.0, progress=None) -> dict:
+def run(database: Path, llm, pause_s: float = 2.0, progress=None) -> dict:
     questions = json.loads(QUESTIONS.read_text())
     items = []
     for i, q in enumerate(questions):

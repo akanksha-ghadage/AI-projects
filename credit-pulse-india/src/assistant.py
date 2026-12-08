@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -104,7 +105,7 @@ class Answer:
     latency_s: float = 0.0
 
 
-def _post(url, payload, api_key, timeout=60):
+def _post(url, payload, api_key, timeout=35):
     headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
     req = Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     with urlopen(req, timeout=timeout) as resp:
@@ -134,31 +135,68 @@ class Gemini:
         self.model = model or DEFAULT_MODEL
 
     def _call(self, model, prompt):
-        payload = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "maxOutputTokens": 1024},
-        }
-        data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+        config = {"responseMimeType": "application/json", "maxOutputTokens": 4096,
+                  # Text-to-SQL needs little reasoning; low thinking keeps answers fast.
+                  "thinkingConfig": {"thinkingLevel": "low"}}
+        payload = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": config}
+        try:
+            data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+        except HTTPError as exc:
+            if exc.code != 400:
+                raise
+            # Older models reject thinkingLevel; retry with a zero thinking budget, then with neither.
+            config["thinkingConfig"] = {"thinkingBudget": 0}
+            try:
+                data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+            except HTTPError as exc2:
+                if exc2.code != 400:
+                    raise
+                config.pop("thinkingConfig")
+                data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
         parts = data["candidates"][0]["content"]["parts"]
-        return "".join(p.get("text", "") for p in parts)
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+
+    # The model that last worked, shared across sessions so later questions skip slow fallbacks.
+    working_model: str | None = None
+
+    def _candidates(self):
+        first = [m for m in (Gemini.working_model, self.model) if m]
+        try:
+            listed = list_flash_models(self.api_key)
+        except (HTTPError, URLError, TimeoutError, ValueError):
+            listed = []
+        # Prefer stable names over previews and aliases; keep Flash before Flash-Lite.
+        def rank(name):
+            return ("preview" in name or "exp" in name, "latest" in name, "lite" in name, name)
+        return list(dict.fromkeys(first + sorted(listed, key=rank)))[:6]
 
     def generate(self, prompt: str) -> str:
-        try:
-            return self._call(self.model, prompt)
-        except HTTPError as exc:
-            if exc.code == 404:
-                for name in list_flash_models(self.api_key):
-                    try:
-                        text = self._call(name, prompt)
-                        self.model = name
-                        return text
-                    except HTTPError:
-                        continue
-            if exc.code == 429:
-                raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
-            raise AssistantError(f"Gemini returned HTTP {exc.code}.") from exc
-        except (URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
-            raise AssistantError("Could not read a response from Gemini.") from exc
+        """Try the last working model, then the configured one, then other Flash models this key
+        can use. Moves on when a model is missing (404), overloaded (500/503) or too slow."""
+        last = None
+        for name in self._candidates():
+            try:
+                text = self._call(name, prompt)
+                self.model = Gemini.working_model = name
+                return text
+            except HTTPError as exc:
+                last = exc
+                print(f"Gemini {name} HTTP {exc.code}: {exc.read()[:300]!r}", file=sys.stderr)
+                if exc.code == 429:
+                    raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
+                if exc.code not in (404, 500, 503):
+                    break
+            except (URLError, TimeoutError) as exc:
+                last = exc
+                print(f"Gemini {name} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+            except (KeyError, IndexError, ValueError) as exc:
+                print(f"Gemini {name} bad response: {type(exc).__name__}: {exc}", file=sys.stderr)
+                raise AssistantError("Gemini sent a response the app could not read.") from exc
+            if Gemini.working_model == name:
+                Gemini.working_model = None
+        if isinstance(last, HTTPError):
+            raise AssistantError(f"Gemini returned HTTP {last.code}. Try again in a minute.")
+        raise AssistantError("Gemini did not answer in time. Try again in a minute.")
 
 
 def build_prompt(question: str) -> str:
