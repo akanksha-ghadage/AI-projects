@@ -105,3 +105,40 @@ def test_eval_waits_on_minute_quota_and_stops_on_daily_quota(db, monkeypatch):
 
     rep = ev.run(db, Flaky({4: "day"}), pause_s=0)
     assert not rep["complete"] and rep["asked"] == 3 and rep["score"] == 3
+
+
+def test_prompt_v2_adds_sector_code_rule_and_keeps_v1():
+    from src.assistant import PROMPTS, build_prompt
+
+    assert "sector_code" in PROMPTS["v2"] and PROMPTS["v2"].startswith(PROMPTS["v1"])
+    assert "never with sector_name" in build_prompt("x", "v2")
+    assert "never with sector_name" not in build_prompt("x", "v1")
+
+
+def test_comparison_table_keeps_latest_run_per_model_and_prompt():
+    from src.evaluate import comparison
+
+    def rep(model, pv, when, score):
+        return {"model": model, "prompt_version": pv, "run_at_utc": when, "score": score, "total": 30,
+                "answerable_correct": score, "answerable_total": 24, "refusals_correct": 0,
+                "refusals_total": 6, "items": [{"latency_s": 1.0}, {"latency_s": 3.0}, {"latency_s": 2.0}]}
+
+    rows = comparison([rep("gemini-x", "v1", "2026-12-08 10:00", 20), rep("gemini-x", "v1", "2026-12-08 11:00", 28),
+                       rep("llama-3.3-70b-versatile", "v2", "2026-12-08 12:00", 27)])
+    assert [(r["model"], r["score"]) for r in rows] == [("gemini-x", "28/30"), ("llama-3.3-70b-versatile", "27/30")]
+    assert rows[1]["provider"] == "Groq" and rows[0]["median_latency_s"] == 2.0
+
+
+def test_groq_client_sends_json_mode(monkeypatch):
+    import src.assistant as a
+
+    sent = {}
+
+    def fake_send(self, payload):
+        sent.update(payload)
+        return {"choices": [{"message": {"content": '{"action": "refuse", "reason": "no"}'}}]}
+
+    monkeypatch.setattr(a.Groq, "_send", fake_send)
+    out = a.Groq("k").generate("prompt")
+    assert parse_reply(out)["action"] == "refuse"
+    assert sent["response_format"] == {"type": "json_object"} and sent["model"] == a.GROQ_DEFAULT_MODEL
