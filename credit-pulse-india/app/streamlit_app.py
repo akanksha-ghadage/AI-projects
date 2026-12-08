@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app import charts  # noqa: E402
-from src.assistant import PROMPT_VERSION, AssistantError, Gemini, ask  # noqa: E402
+from src.assistant import PROMPT_VERSION, PROMPTS, AssistantError, Gemini, Groq, ask  # noqa: E402
 from src.build import METRICS, build  # noqa: E402
 
 st.set_page_config(page_title="Credit Pulse India", page_icon="₹", layout="wide")
@@ -37,6 +37,16 @@ def setting(name, default=""):
         return st.secrets.get(name, default)
     except (FileNotFoundError, KeyError, Exception):
         return default
+
+
+def make_llm(provider):
+    if provider == "Groq":
+        return Groq(setting("GROQ_API_KEY"), setting("GROQ_MODEL") or None)
+    return Gemini(setting("GEMINI_API_KEY"), setting("GEMINI_MODEL") or None)
+
+
+def providers():
+    return [p for p, k in (("Gemini", "GEMINI_API_KEY"), ("Groq", "GROQ_API_KEY")) if setting(k)]
 
 
 @st.cache_resource
@@ -158,9 +168,16 @@ with tab_ask:
     st.subheader("Ask a question about the data")
     st.write("The assistant writes one SQL query, a guard checks it (one SELECT, approved tables only), "
              "and it runs on a read-only copy. You always see the SQL. If the data can't answer, it says so.")
-    key = setting("GEMINI_API_KEY")
+    available = providers()
+    key = bool(available)
     if not key:
-        st.warning("The assistant is off because no Gemini API key is set. The owner adds GEMINI_API_KEY in the app's Streamlit secrets.")
+        st.warning("The assistant is off because no API key is set. The owner adds GEMINI_API_KEY or GROQ_API_KEY in the app's Streamlit secrets.")
+        provider = None
+    elif len(available) == 1:
+        provider = available[0]
+    else:
+        provider = st.radio("Model", available, horizontal=True,
+                            help="Both answer with the same prompt; the accuracy tab compares them.")
     st.session_state.setdefault("history", [])
     st.session_state.setdefault("asked", 0)
     cols = st.columns(len(EXAMPLES))
@@ -175,9 +192,9 @@ with tab_ask:
             st.error(f"This demo allows {SESSION_QUESTION_LIMIT} questions per visit to protect the free API quota. Reload the page to start again.")
         else:
             st.session_state["asked"] += 1
-            with st.spinner("Asking Gemini and running the query"):
+            with st.spinner(f"Asking {provider} and running the query"):
                 try:
-                    llm = Gemini(key, setting("GEMINI_MODEL") or None)
+                    llm = make_llm(provider)
                     st.session_state["history"].insert(0, ask(question, llm, db))
                 except AssistantError as exc:
                     st.error(str(exc))
@@ -234,18 +251,24 @@ def show_items(rep):
 
 
 with tab_eval:
+    from src.evaluate import RUNS, comparison, run, run_filename
+
     st.subheader("Known-answer test: 30 questions")
     st.write("24 questions have a checked answer from a hand-written SQL query; 6 must be refused (single banks, forecasts, "
-             "data not in the tables, a prompt injection and investment advice). A question passes only if the result matches exactly.")
-    last_run = Path(tempfile.gettempdir()) / "credit_pulse_last_eval.json"
-    results_path = last_run if last_run.exists() else ROOT / "eval" / "results.json"
-    if results_path.exists():
-        rep = json.loads(results_path.read_text())
-        a, b, c = st.columns(3)
-        a.metric("Score", f"{rep['score']}/{rep['total']}")
-        b.metric("Answerable, correct", f"{rep['answerable_correct']}/{rep['answerable_total']}")
-        c.metric("Correct refusals", f"{rep['refusals_correct']}/{rep['refusals_total']}")
-        st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']} · run {rep['run_at_utc']} UTC")
+             "data not in the tables, a prompt injection and investment advice). A question passes only if the result matches exactly. "
+             "Every model and prompt version answers the same 30 questions.")
+    live_runs = Path(tempfile.gettempdir()) / "credit_pulse_runs"
+    live_runs.mkdir(exist_ok=True)
+    reports = [json.loads(f.read_text()) for d in (RUNS, live_runs) if d.exists() for f in sorted(d.glob("*.json"))]
+    if reports:
+        st.markdown("**Models and prompt versions compared**")
+        st.dataframe(pd.DataFrame(comparison(reports)), hide_index=True, width='stretch',
+                     column_config={"median_latency_s": st.column_config.NumberColumn("median seconds", format="%.1f")})
+        st.caption("Latency is the median per question, so one rate-limit wait doesn't skew it. "
+                   "Runs started here last until the app restarts; committed runs live in eval/runs/.")
+        labels = {f"{r['model']} · prompt {r['prompt_version']} · {r['run_at_utc']} UTC": r
+                  for r in sorted(reports, key=lambda r: r["run_at_utc"], reverse=True)}
+        rep = labels[st.selectbox("Show answers for", list(labels))]
         if rep.get("complete") is False:
             st.warning(f"Incomplete run: stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
         show_items(rep)
@@ -254,32 +277,34 @@ with tab_eval:
     else:
         st.info("No saved run yet.")
     with st.expander("Run the test now (owner only)"):
+        c1, c2 = st.columns(2)
+        run_provider = c1.selectbox("Model", ["Gemini", "Groq"])
+        run_prompt = c2.selectbox("Prompt version", list(PROMPTS), index=list(PROMPTS).index(PROMPT_VERSION))
         code = st.text_input("Passcode", type="password")
         clicked = st.button("Run 30 questions")
         ready = False
         if clicked:
+            key_name = "GROQ_API_KEY" if run_provider == "Groq" else "GEMINI_API_KEY"
             if not setting("EVAL_PASSCODE"):
                 st.error("EVAL_PASSCODE is not set in this app's Streamlit secrets.")
-            elif not setting("GEMINI_API_KEY"):
-                st.error("GEMINI_API_KEY is not set in this app's Streamlit secrets.")
+            elif not setting(key_name):
+                st.error(f"{key_name} is not set in this app's Streamlit secrets.")
             elif code.strip() != str(setting("EVAL_PASSCODE")).strip():
                 st.error("That passcode does not match EVAL_PASSCODE in the app's secrets.")
             else:
                 ready = True
-                st.info("Running. This takes 10 to 15 minutes on Gemini's free tier; keep this tab open.")
+                st.info("Running. This takes 5 to 15 minutes on a free tier; keep this tab open.")
         if ready:
-            from src.evaluate import run
-
             bar = st.progress(0.0)
             status = st.empty()
-            llm = Gemini(setting("GEMINI_API_KEY"), setting("GEMINI_MODEL") or None)
-            rep = run(db, llm, progress=lambda i, n, it: (bar.progress(i / n, text=f"{i}/{n}"), status.empty()),
+            rep = run(db, make_llm(run_provider), prompt_version=run_prompt,
+                      progress=lambda i, n, it: (bar.progress(i / n, text=f"{i}/{n}"), status.empty()),
                       notice=status.info)
-            last_run.write_text(json.dumps(rep, indent=2))
+            name = run_filename(rep)
+            (live_runs / name).write_text(json.dumps(rep, indent=2))
             if not rep["complete"]:
                 st.warning(f"Stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
             st.metric("Score", f"{rep['score']}/{rep['total']}")
             st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']}")
-            show_items(rep)
-            st.download_button("Download results.json", json.dumps(rep, indent=2), "results.json")
-            st.code(json.dumps({k: v for k, v in rep.items() if k != "items"}), language="json")
+            st.download_button(f"Download {name}", json.dumps(rep, indent=2), name)
+            st.caption("Reload the page to see this run in the comparison table.")
