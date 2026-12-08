@@ -76,6 +76,31 @@ The **Weekly brief** tab shows the latest brief, what was dropped, and the facts
 
 To open it: install Power BI Desktop (Windows), turn on *Power BI Project (.pbip) save option* under File > Options > Preview features if your version asks, open `powerbi/CreditPulse.pbip`, and click Refresh. To share it, Publish to a Power BI workspace.
 
+## Lakehouse (PySpark + Delta, Fabric-ready)
+
+[lakehouse/](lakehouse/) rebuilds the same data as a bronze, silver and gold lakehouse with PySpark and Delta Lake. There are four notebooks, saved in Microsoft Fabric's git format, so a Fabric workspace connected to this repo picks them up as notebooks.
+
+| Notebook | What it does |
+|---|---|
+| 01_bronze | Lands each source file unchanged as a Delta table, with its source path and load time. In Fabric it reads the files from GitHub, so nothing needs uploading. |
+| 02_silver | Splits the RBI release lines into one row per sector, types the NPA tables, and picks one FSR value per line and half-year (the newest report wins, unless an older report printed a value within 0.15 pp). |
+| 03_gold | The star schema: sector and bank-group dimensions, credit, NPA and FSR facts, and daily rupee moves with the robust z-score and watch/alert flags, done with Spark window functions. |
+| 04_checks | 10 data checks saved to `gold_dq_results`. Any FAIL stops the run. |
+
+- **Same answers as DuckDB.** [tests/test_lakehouse.py](tests/test_lakehouse.py) runs all four notebooks and compares the gold tables with the DuckDB build: all 989 credit rows, the NPA and FSR tables, and every rupee z-score and flag (to within 0.001).
+- **Runs without Fabric.** [lakehouse/run_local.py](lakehouse/run_local.py) runs the notebook cells in order on local Spark. It changes only the source path. A [GitHub Action](../.github/workflows/credit-pulse-lakehouse.yml) runs the notebooks and the tests on every change and every Monday, and posts the check table to the run summary.
+- **Versions.** Spark 3.5 and Delta 3.2, the versions in Fabric Runtime 1.3.
+
+To run it locally (needs Java 17 or 21 and Python 3.11):
+
+```bash
+pip install -r requirements.txt -r lakehouse/requirements.txt
+python lakehouse/run_local.py          # Delta tables in lakehouse/_local/Tables
+pytest -q tests/test_lakehouse.py
+```
+
+To run it in Fabric: create a workspace on a Fabric trial, add a lakehouse, connect the workspace to this repo under Workspace settings > Git integration with the folder `credit-pulse-india/lakehouse`, then open each notebook, attach the lakehouse and run 01 to 04 (or chain them in a pipeline).
+
 ## What's in the app
 
 | Tab | What it shows |
@@ -132,7 +157,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 33 tests: quality checks, SQL guard, scorer, search, brief check, FSR, Power BI
+pytest -q                    # 33 tests (+4 lakehouse tests when PySpark is installed)
 streamlit run app/streamlit_app.py
 ```
 
@@ -154,6 +179,7 @@ src/evaluate.py  30-question known-answer test and model comparison
 src/rag.py       circular search (BM25), cited answers, search test
 src/fx.py        rupee watch: fetch, checks, anomaly flags, summary
 src/weekly.py    weekly brief: facts, AI bullets, number check
+lakehouse/       PySpark + Delta notebooks (Fabric git format) and a local runner
 powerbi/         Power BI project: TMDL model, PBIR report, CSV extracts (scripts/build_powerbi.py)
 eval/runs/       saved test runs, one per model and prompt
 app/             Streamlit app
@@ -162,4 +188,4 @@ docs/memo.md     one-page decision memo
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark, feeding the Power BI model.
+Run the lakehouse in a Fabric workspace and point the Power BI model at its gold tables.
