@@ -184,6 +184,8 @@ class Gemini:
 
     # The model that last worked, shared across sessions so later questions skip slow fallbacks.
     working_model: str | None = None
+    # Models that answered 404 (retired or not offered to this key); skipped from then on.
+    retired: set = set()
 
     def _candidates(self):
         first = [m for m in (Gemini.working_model, self.model) if m]
@@ -194,7 +196,8 @@ class Gemini:
         # Prefer stable names over previews and aliases; keep Flash before Flash-Lite.
         def rank(name):
             return ("preview" in name or "exp" in name, "latest" in name, "lite" in name, name)
-        return list(dict.fromkeys(first + sorted(listed, key=rank)))[:6]
+        names = [m for m in dict.fromkeys(first + sorted(listed, key=rank)) if m not in Gemini.retired]
+        return names[:8]
 
     def generate(self, prompt: str) -> str:
         """Try the last working model, then the configured one, then other Flash models this key
@@ -209,9 +212,12 @@ class Gemini:
                 last = exc
                 body = exc.read()
                 print(f"Gemini {name} HTTP {exc.code}: {body[:300]!r}", file=sys.stderr)
+                if exc.code == 404:
+                    Gemini.retired.add(name)
                 if exc.code == 429:
                     # Each model has its own free-tier quota, so try the next one.
                     quota.append(_quota_info(body))
+                    print(f"Gemini {name} quota: retry in {quota[-1][0]:.0f} s, daily limit: {quota[-1][1]}", file=sys.stderr)
                 elif exc.code not in (404, 500, 503):
                     break
             except (URLError, TimeoutError) as exc:
