@@ -1,0 +1,92 @@
+# Credit Pulse India
+
+**Where is Indian bank credit growing, how has asset quality moved, and can an AI analyst answer questions about it without making numbers up?**
+
+Live app: _link added after deployment_ · [Decision memo](docs/memo.md)
+
+## Findings (October 2026)
+
+- Bank credit grew **19.5%** year on year, up from 11.3% a year earlier. Banks added ₹37.9 lakh crore.
+- Services led at **24.3%**. Lending to **NBFCs grew 33.1%** and was the largest source of new credit (₹5.6 lakh crore).
+- **Gold loans grew 73%** after 129% the year before, almost quadrupling in two years.
+- The gross NPA ratio fell to **2.2%** in March 2025 from 11.2% in 2018, but **small finance banks rose from 2.4% to 3.6%**.
+- NPA data end 19 months before the credit data, so the 2026 lending surge is not yet visible in bad-loan numbers.
+
+## AI accuracy test
+
+| Test | Result |
+|---|---|
+| 30 known-answer questions (24 answerable, 6 that must be refused) | _not run yet: needs the Gemini key in Streamlit secrets_ |
+
+The questions and gold SQL are in [eval/questions.json](eval/questions.json). A question passes only if the assistant's query returns the same values as the gold query. The six refusal questions cover a single bank, a forecast, a repo-rate question, NPAs at a grain the data doesn't have, a prompt injection and investment advice. The app's **AI accuracy test** tab runs the test and records the model and prompt version.
+
+## What's in the app
+
+| Tab | What it shows |
+|---|---|
+| Overview | Credit level and growth, growth by sector over time, where new credit went, sector mix |
+| Sector drill-down | Every line in personal loans, services, industry and the priority sector |
+| Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, and which borrowers the bad loans sit with |
+| Ask the data | Gemini text-to-SQL. Shows the SQL it ran, and refuses questions the data can't answer |
+| Data quality | 17 checks that run on every build |
+| Definitions | Every metric, its formula and coverage notes |
+
+## How the AI analyst stays safe
+
+1. Gemini gets the schema and rules, and must reply with JSON: either one SQL query or a refusal with a reason.
+2. The question is passed as data, so instructions inside it are ignored.
+3. A guard (sqlglot) allows one `SELECT`, approved tables only and an allowlist of functions. It blocks `DROP`, `COPY`, `ATTACH`, `INSTALL`, file readers such as `read_csv`, and system tables.
+4. The query runs on a **read-only** DuckDB connection with external access off, a 6-second limit and a 500-row cap.
+5. The app always shows the SQL that ran. Each visit is limited to 15 questions to protect the free API quota.
+
+## Data quality
+
+The build runs 17 checks (see the app's Data quality tab). Today: **14 pass, 3 warn, 0 fail.** The warnings are real features of RBI data, not bugs:
+
+- **Restatements (C10).** In its September 2026 release RBI cut the year-ago figure for transport operators by about ₹69,000 crore and raised vehicle loans by about ₹55,000 crore. Growth here always uses the current and year-ago numbers **from the same release**, so it is like-for-like.
+- **Very high growth (C11).** Gold loans and loans against fixed deposits grew over 40%. Flagged so they are checked, not dropped.
+- **Two NPA tables disagree by 2.9% (N04)** because one covers domestic operations only.
+
+Other checks confirm that sub-sectors add up to their parents, that food plus non-food credit equals bank credit, that the sector lines cover a steady 95% of non-food credit (RBI's sample of 41 banks), and that no growth rate mixes pre- and post-HDFC-merger numbers.
+
+## Data
+
+| Dataset | Source | Grain | Period |
+|---|---|---|---|
+| Sectoral deployment of bank credit, Statement 1 | [RBI press releases](https://rbi.org.in/scripts/Data_Sectoral_Deployment.aspx), Excel annexes | 43 lines by month, ₹ crore | Dec 2024 to Oct 2026 (23 releases) |
+| Gross and net NPAs by bank group | [RBI Handbook of Statistics 2025-26, Table 50](https://rbi.org.in/scripts/PublicationsView.aspx?id=23875) | Bank group by year (end-March) | 2013-14 to 2024-25 |
+| Gross NPAs by borrower type | [RBI Report on Trend and Progress of Banking 2024-25, Table IV.20](https://rbi.org.in/scripts/PublicationsView.aspx?id=23639) | Bank group by year | March 2024 and 2025 |
+
+Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/manifest.csv). The credit values were extracted from RBI's Excel files with [scripts/extract_sibc.js](scripts/extract_sibc.js), and the sum of every extracted value was checked against the source file for all 23 releases. Sector names are mapped through [seeds/sector_map.csv](seeds/sector_map.csv), never renamed by hand. All data are public and contain no personal information.
+
+**Coverage.** Sector data cover 41 scheduled commercial banks, about 95% of non-food credit. NPA data are annual and are never joined to monthly credit at month level.
+
+## Run it locally
+
+```bash
+cd credit-pulse-india
+pip install -r requirements.txt
+python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
+pytest -q                    # 13 tests: quality checks, SQL guard, scorer
+streamlit run app/streamlit_app.py
+```
+
+For the assistant, put `GEMINI_API_KEY = "..."` in `.streamlit/secrets.toml` (never commit it). Optional: `GEMINI_MODEL` to pin a model, `EVAL_PASSCODE` to run the accuracy test from the app. To run the test from the command line: `GEMINI_API_KEY=... python -m src.evaluate`.
+
+## Project layout
+
+```
+data/raw/        RBI extracts, unchanged, plus manifest.csv
+seeds/           sector code to name map
+src/build.py     raw files -> DuckDB tables and views
+src/dq.py        17 data quality checks
+src/sql_guard.py read-only SQL guard
+src/assistant.py Gemini prompt, refusal path, query runner
+src/evaluate.py  30-question known-answer test
+app/             Streamlit app
+docs/memo.md     one-page decision memo
+```
+
+## Next upgrades
+
+Microsoft Fabric lakehouse with PySpark and Power BI, RAG over RBI circulars for definition questions, a daily exchange-rate anomaly alert, a Gemini vs Groq model comparison on the same 30 questions, and NPA data by sector from the Financial Stability Report.
