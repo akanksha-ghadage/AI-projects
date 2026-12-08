@@ -248,7 +248,19 @@ with tab_eval:
         st.info("No saved run yet.")
     with st.expander("Run the test now (owner only)"):
         code = st.text_input("Passcode", type="password")
-        if st.button("Run 30 questions") and code and code == setting("EVAL_PASSCODE") and setting("GEMINI_API_KEY"):
+        clicked = st.button("Run 30 questions")
+        ready = False
+        if clicked:
+            if not setting("EVAL_PASSCODE"):
+                st.error("EVAL_PASSCODE is not set in this app's Streamlit secrets.")
+            elif not setting("GEMINI_API_KEY"):
+                st.error("GEMINI_API_KEY is not set in this app's Streamlit secrets.")
+            elif code.strip() != str(setting("EVAL_PASSCODE")).strip():
+                st.error("That passcode does not match EVAL_PASSCODE in the app's secrets.")
+            else:
+                ready = True
+                st.info("Running. This takes about 5 minutes; keep this tab open.")
+        if ready:
             from src.evaluate import run
 
             bar = st.progress(0.0)
