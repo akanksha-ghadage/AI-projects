@@ -1,0 +1,258 @@
+"""Credit Pulse India: where Indian bank credit is growing, how asset quality looks,
+and a Gemini assistant that answers questions with read-only SQL."""
+
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from app import charts  # noqa: E402
+from src.assistant import PROMPT_VERSION, AssistantError, Gemini, ask  # noqa: E402
+from src.build import METRICS, build  # noqa: E402
+
+st.set_page_config(page_title="Credit Pulse India", page_icon="₹", layout="wide")
+st.html((Path(__file__).with_name("styles.css")).read_text())
+
+SESSION_QUESTION_LIMIT = 15
+EXAMPLES = [
+    "Which of the four main sectors grew fastest year on year in the latest month?",
+    "How much did loans against gold jewellery grow in October 2026?",
+    "Which bank group had the highest gross NPA ratio in 2024-25?",
+    "What is HDFC Bank's gross NPA ratio?",
+]
+
+
+def setting(name, default=""):
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        return st.secrets.get(name, default)
+    except (FileNotFoundError, KeyError, Exception):
+        return default
+
+
+@st.cache_resource
+def database():
+    folder = tempfile.mkdtemp(prefix="credit-pulse-")
+    return build(Path(folder) / "credit_pulse.duckdb")
+
+
+@st.cache_data
+def q(sql):
+    with duckdb.connect(str(database()), read_only=True) as con:
+        return con.execute(sql).df()
+
+
+def lakh_cr(x):
+    return f"{x / 100000:,.1f}"
+
+
+db = database()
+latest = q("SELECT * FROM v_credit_latest")
+row = latest.set_index("sector_code")
+month = pd.Timestamp(latest["data_month"].iloc[0])
+as_of = pd.Timestamp(latest["as_of_date"].iloc[0])
+
+st.markdown(
+    f"""
+<div class="hero">
+  <div>
+    <div class="context">RBI data · sector credit to {month:%B %Y} · NPAs to March 2025</div>
+    <h1>Credit Pulse India</h1>
+    <p>Where Indian bank lending is growing, how bad loans have moved, and an AI analyst that answers in SQL you can check.</p>
+  </div>
+  <div class="ref"><strong>{row.loc['I', 'yoy_growth_pct']:.1f}%</strong><span>bank credit growth, year on year</span></div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
+
+tab_overview, tab_drill, tab_npa, tab_ask, tab_quality, tab_defs, tab_eval = st.tabs(
+    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Ask the data", "Data quality", "Definitions", "AI accuracy test"]
+)
+
+with tab_overview:
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Bank credit, ₹ lakh crore", lakh_cr(row.loc["I", "outstanding_cr"]), f"{row.loc['I', 'yoy_growth_pct']:.1f}% y-o-y")
+    c2.metric("Non-food credit, ₹ lakh crore", lakh_cr(row.loc["III", "outstanding_cr"]), f"{row.loc['III', 'yoy_growth_pct']:.1f}% y-o-y")
+    c3.metric("Added in 12 months, ₹ lakh crore", lakh_cr(row.loc["I", "yoy_change_cr"]))
+    c4.metric("Latest reporting date", f"{as_of:%d %b %Y}")
+
+    st.subheader("Credit growth sped up in all four sectors during 2026, led by services")
+    trend = q("SELECT data_month, sector_name, yoy_growth_pct FROM fact_credit_monthly WHERE sector_code IN ('1','2','3','4')")
+    st.altair_chart(charts.sector_growth_trend(trend), width='stretch')
+    st.caption("Year-on-year growth, with both numbers taken from the same RBI release, so a later reclassification affects both sides equally.")
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Where the new money went")
+        inc = latest[(latest["parent_code"].isin(["3", "4"])) | (latest["sector_code"].isin(["1", "2.1", "2.2", "2.3"]))]
+        inc = inc.assign(added_lakh_cr=inc["yoy_change_cr"] / 100000).nlargest(10, "added_lakh_cr")
+        st.altair_chart(charts.ranked_bars(inc, "added_lakh_cr", "sector_name", "Added in 12 months, ₹ lakh crore", fmt=",.2f"),
+                        width='stretch')
+        st.caption(f"Top 10 lines by rupees added in the 12 months to {month:%B %Y}.")
+    with right:
+        st.subheader("Mix of sector-wise credit")
+        share = q("SELECT data_month, sector_name, share_of_sector_credit_pct AS share FROM v_segment_share")
+        months = sorted(share["data_month"].unique())
+        pick = share[share["data_month"].isin([months[-1], months[-13]])].copy()
+        pick["period"] = pick["data_month"].map({months[-1]: "Latest", months[-13]: "A year earlier"})
+        st.altair_chart(charts.share_bars(pick), width='stretch')
+        st.caption("The four main sectors as a share of their combined total.")
+
+    with st.expander("Table view"):
+        st.dataframe(latest[["sector_code", "sector_name", "outstanding_cr", "year_ago_outstanding_cr", "yoy_growth_pct", "yoy_change_cr"]],
+                     hide_index=True, width='stretch')
+    st.caption("Source: RBI, Sectoral Deployment of Bank Credit (Statement 1), monthly releases Dec 2024 to Oct 2026. "
+               "Sector data cover 41 banks with about 95% of non-food credit.")
+
+with tab_drill:
+    segment = st.segmented_control("Segment", ["Personal loans", "Services", "Industry", "Priority sector"], default="Personal loans")
+    seg = latest[(latest["segment"] == segment) & (latest["level"] >= (1 if segment == "Priority sector" else 2))]
+    seg = seg[~seg["sector_code"].isin(["3.7.1", "3.7.2", "3.9.1", "3.9.2"])]
+    l, r = st.columns(2)
+    with l:
+        st.subheader("Growth, year on year")
+        st.altair_chart(charts.ranked_bars(seg, "yoy_growth_pct", "sector_name", "Growth, %", fmt=".1f"), width='stretch')
+    with r:
+        st.subheader("Size today")
+        seg2 = seg.assign(size_lakh_cr=seg["outstanding_cr"] / 100000)
+        st.altair_chart(charts.ranked_bars(seg2, "size_lakh_cr", "sector_name", "Outstanding, ₹ lakh crore", fmt=",.2f"),
+                        width='stretch')
+    pick = st.selectbox("See one line over time", seg.sort_values("yoy_growth_pct", ascending=False)["sector_name"].tolist())
+    hist = q(f"SELECT data_month, outstanding_cr, yoy_growth_pct FROM fact_credit_monthly WHERE sector_name = '{pick.replace(chr(39), '')}' ORDER BY 1")
+    st.line_chart(hist.set_index("data_month")[["yoy_growth_pct"]], y_label="Year-on-year growth, %", x_label="")
+    if segment == "Services":
+        st.info("Transport operators and vehicle loans were reclassified in RBI's September 2026 release. "
+                "Growth rates stay comparable because each uses one release, but the level of transport credit drops by about a quarter from that month. See Data quality, check C10.")
+
+with tab_npa:
+    npa = q("SELECT * FROM fact_npa_bank_group ORDER BY year_end_march")
+    scb = npa[npa["bank_group"] == "Scheduled Commercial Banks"].set_index("year_end_march")
+    a, b, c = st.columns(3)
+    a.metric("Gross NPA ratio, March 2025", f"{scb.loc[2025, 'gnpa_ratio_pct']:.1f}%", f"{scb.loc[2025, 'gnpa_ratio_pct'] - scb.loc[2024, 'gnpa_ratio_pct']:+.1f} pp", delta_color="inverse")
+    b.metric("Net NPA ratio, March 2025", f"{scb.loc[2025, 'nnpa_ratio_pct']:.1f}%", f"{scb.loc[2025, 'nnpa_ratio_pct'] - scb.loc[2024, 'nnpa_ratio_pct']:+.1f} pp", delta_color="inverse")
+    c.metric(f"Peak gross NPA ratio, March {scb['gnpa_ratio_pct'].idxmax()}", f"{scb['gnpa_ratio_pct'].max():.1f}%")
+    st.subheader("Bad loans fell from 11.2% in 2018 to 2.2% in 2025; small finance banks moved the other way last year")
+    st.altair_chart(charts.npa_trend(npa), width='stretch')
+    st.caption("Source: RBI Handbook of Statistics on the Indian Economy 2025-26, Table 50. End-March; 2024-25 provisional. "
+               "Includes the HDFC merger from July 2023.")
+    st.subheader("Where public sector banks' bad loans sit")
+    mix = q("SELECT bank_group, year_end_march, agriculture_pct, mse_pct, other_priority_pct, non_priority_pct, total_gnpa_cr FROM fact_npa_sector_mix ORDER BY bank_group, year_end_march")
+    st.dataframe(mix.rename(columns={"agriculture_pct": "Agriculture %", "mse_pct": "Micro & small firms %",
+                                     "other_priority_pct": "Other priority %", "non_priority_pct": "Non-priority %",
+                                     "total_gnpa_cr": "Total gross NPA, ₹ crore"}), hide_index=True, width='stretch')
+    st.caption("Share of each group's gross NPAs, end-March. Source: RBI Report on Trend and Progress of Banking 2024-25, Table IV.20 (domestic operations).")
+    with st.expander("Table view"):
+        st.dataframe(npa, hide_index=True, width='stretch')
+
+with tab_ask:
+    st.subheader("Ask a question about the data")
+    st.write("The assistant writes one SQL query, a guard checks it (one SELECT, approved tables only), "
+             "and it runs on a read-only copy. You always see the SQL. If the data can't answer, it says so.")
+    key = setting("GEMINI_API_KEY")
+    if not key:
+        st.warning("The assistant is off because no Gemini API key is set. The owner adds GEMINI_API_KEY in the app's Streamlit secrets.")
+    st.session_state.setdefault("history", [])
+    st.session_state.setdefault("asked", 0)
+    cols = st.columns(len(EXAMPLES))
+    chosen = None
+    for col, ex in zip(cols, EXAMPLES):
+        if col.button(ex, width='stretch', disabled=not key):
+            chosen = ex
+    typed = st.chat_input("Ask about bank credit or NPAs", disabled=not key)
+    question = typed or chosen
+    if question:
+        if st.session_state["asked"] >= SESSION_QUESTION_LIMIT:
+            st.error(f"This demo allows {SESSION_QUESTION_LIMIT} questions per visit to protect the free API quota. Reload the page to start again.")
+        else:
+            st.session_state["asked"] += 1
+            with st.spinner("Asking Gemini and running the query"):
+                try:
+                    llm = Gemini(key, setting("GEMINI_MODEL") or None)
+                    st.session_state["history"].insert(0, ask(question, llm, db))
+                except AssistantError as exc:
+                    st.error(str(exc))
+    for ans in st.session_state["history"]:
+        with st.container(border=True):
+            st.markdown(f"**{ans.question}**")
+            if ans.action == "refuse":
+                st.info(f"Not answerable from this data: {ans.reason}")
+            elif ans.error:
+                st.error(ans.error)
+                if ans.sql:
+                    st.code(ans.sql, language="sql")
+            else:
+                if len(ans.rows) == 1 and len(ans.columns) == 1:
+                    st.metric(ans.columns[0], f"{ans.rows[0][0]:,}" if isinstance(ans.rows[0][0], (int, float)) else ans.rows[0][0])
+                else:
+                    st.dataframe(pd.DataFrame(ans.rows, columns=ans.columns), hide_index=True, width='stretch')
+                if ans.note:
+                    st.caption(ans.note)
+                st.code(ans.sql, language="sql")
+            st.caption(f"Model {ans.model} · prompt {PROMPT_VERSION} · {ans.latency_s}s")
+
+with tab_quality:
+    st.subheader("Data quality checks run on every build")
+    dq = q("SELECT check_id AS id, status, description AS rule, detail FROM dq_results")
+    p, w, f = (dq["status"] == s for s in ("PASS", "WARN", "FAIL"))
+    a, b, c = st.columns(3)
+    a.metric("Pass", int(p.sum()))
+    b.metric("Warn (explained)", int(w.sum()))
+    c.metric("Fail", int(f.sum()))
+    st.dataframe(dq, hide_index=True, width='stretch')
+    st.markdown("""
+**What the warnings mean**
+- **C10 restatements.** In the September 2026 release RBI cut the year-ago figure for transport operators by about ₹69,000 crore and raised vehicle loans by about ₹55,000 crore, a reclassification. That is why growth uses the year-ago number from the same release, not the number first published.
+- **C11 big growth rates.** Gold loans (+73%) and fixed-deposit loans (+47%) really did grow this fast; they are flagged so nobody mistakes them for errors.
+- **N04 two NPA tables.** The Handbook and the Trend and Progress report differ by 2.9% because the second counts domestic operations only.
+- **HDFC merger.** The merger on 1 July 2023 inflated growth for a year. Every year-ago date here is after it, so no growth rate in this app is affected (check C12).
+""")
+
+with tab_defs:
+    st.subheader("Metric definitions")
+    st.dataframe(pd.DataFrame(METRICS), hide_index=True, width='stretch')
+    st.markdown("""
+**Coverage notes**
+- Sector credit: 41 scheduled commercial banks, about 95% of non-food credit. Total, food and non-food credit cover all scheduled commercial banks.
+- From December 2025 RBI reports the last day of the month instead of the last reporting Friday, so a few year-on-year pairs compare a month-end with a fortnight-end.
+- NPA tables are annual (end-March). They are never joined to monthly credit at month level.
+- A gross NPA is a loan with interest or principal overdue for more than 90 days (RBI income recognition and asset classification norms).
+""")
+
+with tab_eval:
+    st.subheader("Known-answer test: 30 questions")
+    st.write("24 questions have a checked answer from a hand-written SQL query; 6 must be refused (single banks, forecasts, "
+             "data not in the tables, a prompt injection and investment advice). A question passes only if the result matches exactly.")
+    results_path = ROOT / "eval" / "results.json"
+    if results_path.exists():
+        rep = json.loads(results_path.read_text())
+        a, b, c = st.columns(3)
+        a.metric("Score", f"{rep['score']}/{rep['total']}")
+        b.metric("Answerable, correct", f"{rep['answerable_correct']}/{rep['answerable_total']}")
+        c.metric("Correct refusals", f"{rep['refusals_correct']}/{rep['refusals_total']}")
+        st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']} · run {rep['run_at_utc']} UTC")
+        st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+    else:
+        st.info("No saved run yet.")
+    with st.expander("Run the test now (owner only)"):
+        code = st.text_input("Passcode", type="password")
+        if st.button("Run 30 questions") and code and code == setting("EVAL_PASSCODE") and setting("GEMINI_API_KEY"):
+            from src.evaluate import run
+
+            bar = st.progress(0.0)
+            llm = Gemini(setting("GEMINI_API_KEY"), setting("GEMINI_MODEL") or None)
+            rep = run(db, llm, progress=lambda i, n, it: bar.progress(i / n, text=f"{i}/{n}"))
+            st.metric("Score", f"{rep['score']}/{rep['total']}")
+            st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']}")
+            st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+            st.download_button("Download results.json", json.dumps(rep, indent=2), "results.json")
+            st.code(json.dumps({k: v for k, v in rep.items() if k != "items"}), language="json")

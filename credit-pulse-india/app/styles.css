@@ -1,0 +1,18 @@
+<style>
+:root {--ink:#191919; --muted:#555; --paper:#f7f7f4; --border:#e3e3de;}
+.stApp {background: var(--paper);}
+.stApp [data-testid="stHeader"] {background: transparent;}
+.block-container {max-width: 1240px; padding-top: 2.5rem;}
+.hero {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1.4rem; align-items:end;
+  padding: clamp(1.3rem,4vw,2.4rem); border-radius:18px; background:#11263f; color:#f3f7fc; margin-bottom: 1rem;}
+.hero .context {color:#a9c9ee; font-size:.85rem; font-weight:650;}
+.hero h1 {color:#fff !important; font-size:clamp(2rem,6vw,3.4rem); letter-spacing:-.05em; line-height:1; margin:.5rem 0 .6rem; padding:0;}
+.hero p {color:#dce7f3; margin:0; max-width:42rem; line-height:1.5;}
+.hero .ref {border-left:1px solid #5d7fa6; padding-left:1.3rem; min-width:10rem;}
+.hero .ref strong {display:block; font-size:2rem; color:#fff; letter-spacing:-.04em;}
+.hero .ref span {display:block; color:#b9cde3; font-size:.8rem; margin-top:.3rem;}
+.stApp [data-testid="stMetric"] {background:#fff; border:1px solid var(--border); border-radius:11px; padding:.8rem 1rem; font-variant-numeric: tabular-nums;}
+.stApp [data-testid="stTabs"] [role="tab"] {min-height:44px; font-weight:650;}
+.stApp h2, .stApp h3 {letter-spacing:-.03em; color:var(--ink);}
+@media (max-width:640px){ .hero{grid-template-columns:1fr;} .hero .ref{border-left:0; border-top:1px solid #5d7fa6; padding:.7rem 0 0;} }
+</style>

@@ -1,0 +1,44 @@
+sector_code,sector_name,level,parent_code,segment
+I,Bank credit (total),0,,Total
+II,Food credit,1,I,Total
+III,Non-food credit,1,I,Total
+1,Agriculture and allied activities,1,III,Agriculture
+2,Industry,1,III,Industry
+2.1,Micro and small industry,2,2,Industry
+2.2,Medium industry,2,2,Industry
+2.3,Large industry,2,2,Industry
+3,Services,1,III,Services
+3.1,Transport operators,2,3,Services
+3.2,Computer software,2,3,Services
+3.3,"Tourism, hotels and restaurants",2,3,Services
+3.4,Shipping,2,3,Services
+3.5,Aviation,2,3,Services
+3.6,Professional services,2,3,Services
+3.7,Trade,2,3,Services
+3.7.1,Wholesale trade,3,3.7,Services
+3.7.2,Retail trade,3,3.7,Services
+3.8,Commercial real estate,2,3,Services
+3.9,NBFCs,2,3,Services
+3.9.1,Housing finance companies,3,3.9,Services
+3.9.2,Public financial institutions,3,3.9,Services
+3.10,Other services,2,3,Services
+4,Personal loans,1,III,Personal loans
+4.1,Consumer durables,2,4,Personal loans
+4.2,Housing,2,4,Personal loans
+4.3,Advances against fixed deposits,2,4,Personal loans
+4.4,"Advances against shares, bonds",2,4,Personal loans
+4.5,Credit card outstanding,2,4,Personal loans
+4.6,Education,2,4,Personal loans
+4.7,Vehicle loans,2,4,Personal loans
+4.8,Loans against gold jewellery,2,4,Personal loans
+4.9,Other personal loans,2,4,Personal loans
+PS_i,Priority sector: agriculture,1,PS,Priority sector
+PS_ii,Priority sector: micro and small enterprises,1,PS,Priority sector
+PS_iii,Priority sector: medium enterprises,1,PS,Priority sector
+PS_iv,Priority sector: housing,1,PS,Priority sector
+PS_v,Priority sector: education loans,1,PS,Priority sector
+PS_vi,Priority sector: renewable energy,1,PS,Priority sector
+PS_vii,Priority sector: social infrastructure,1,PS,Priority sector
+PS_viii,Priority sector: export credit,1,PS,Priority sector
+PS_ix,Priority sector: others,1,PS,Priority sector
+PS_x,Priority sector: weaker sections,1,PS,Priority sector
