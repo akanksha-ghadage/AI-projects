@@ -198,7 +198,7 @@ with tab_npa:
             st.markdown(f"**Personal loans by type and bank group, {pd.Timestamp(last):%B %Y}** (gross NPA ratio, %)")
             wide = pl.pivot_table(index="category", columns="bank_group", values="gnpa_ratio_pct")
             wide = wide[[c for c in ["All SCBs", "PSBs", "PVBs", "FBs"] if c in wide]].sort_values("All SCBs", ascending=False)
-            st.dataframe(wide.round(1), width='stretch')
+            st.dataframe(wide.style.format("{:.1f}", na_rep=""), width='stretch')
             st.caption("PSBs public sector, PVBs private sector, FBs foreign banks. A blank means RBI shows no bar.")
         with st.expander("All FSR values with where each came from"):
             st.dataframe(fsr, hide_index=True, width='stretch')

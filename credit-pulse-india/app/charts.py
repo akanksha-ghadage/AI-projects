@@ -119,8 +119,9 @@ def fsr_sector_trend(df):
     d = df.copy()
     d["sector"] = d["category"].replace({"Agriculture": "Agriculture and allied activities"})
     d["printed"] = d["value_source"].eq("printed")
+    d["label"] = pd.to_datetime(d["half_year_end"]).dt.strftime("%b %Y")
     enc = dict(
-        x=alt.X("half_year_end:T", title=None, axis=alt.Axis(format="%b %y", labelAngle=0, tickCount=5)),
+        x=alt.X("label:O", title=None, sort=alt.SortField("half_year_end"), axis=alt.Axis(labelAngle=0)),
         y=alt.Y("gnpa_ratio_pct:Q", title="Gross NPA ratio, %"),
         color=alt.Color("sector:N", scale=SECTOR_SCALE, legend=alt.Legend(orient="top", title=None, labelLimit=260)),
     )
