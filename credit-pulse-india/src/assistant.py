@@ -197,7 +197,7 @@ class Gemini:
         def rank(name):
             return ("preview" in name or "exp" in name, "latest" in name, "lite" in name, name)
         names = [m for m in dict.fromkeys(first + sorted(listed, key=rank)) if m not in Gemini.retired]
-        return names[:8]
+        return names[:12]
 
     def generate(self, prompt: str) -> str:
         """Try the last working model, then the configured one, then other Flash models this key

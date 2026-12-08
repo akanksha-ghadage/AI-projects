@@ -228,6 +228,11 @@ with tab_defs:
 - A gross NPA is a loan with interest or principal overdue for more than 90 days (RBI income recognition and asset classification norms).
 """)
 
+def show_items(rep):
+    if rep["items"]:
+        st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+
+
 with tab_eval:
     st.subheader("Known-answer test: 30 questions")
     st.write("24 questions have a checked answer from a hand-written SQL query; 6 must be refused (single banks, forecasts, "
@@ -243,7 +248,7 @@ with tab_eval:
         st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']} · run {rep['run_at_utc']} UTC")
         if rep.get("complete") is False:
             st.warning(f"Incomplete run: stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
-        st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+        show_items(rep)
         with st.expander("Full results as JSON"):
             st.code(json.dumps(rep, indent=2), language="json")
     else:
@@ -275,6 +280,6 @@ with tab_eval:
                 st.warning(f"Stopped after {rep['asked']} of {rep['total']} questions. {rep['stopped_because']}")
             st.metric("Score", f"{rep['score']}/{rep['total']}")
             st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']}")
-            st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+            show_items(rep)
             st.download_button("Download results.json", json.dumps(rep, indent=2), "results.json")
             st.code(json.dumps({k: v for k, v in rep.items() if k != "items"}), language="json")
