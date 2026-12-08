@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -104,7 +105,7 @@ class Answer:
     latency_s: float = 0.0
 
 
-def _post(url, payload, api_key, timeout=60):
+def _post(url, payload, api_key, timeout=90):
     headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
     req = Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     with urlopen(req, timeout=timeout) as resp:
@@ -134,18 +135,32 @@ class Gemini:
         self.model = model or DEFAULT_MODEL
 
     def _call(self, model, prompt):
-        payload = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "maxOutputTokens": 1024},
-        }
-        data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+        config = {"responseMimeType": "application/json", "maxOutputTokens": 4096,
+                  # Text-to-SQL needs little reasoning; low thinking keeps answers fast.
+                  "thinkingConfig": {"thinkingLevel": "low"}}
+        payload = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": config}
+        try:
+            data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+        except HTTPError as exc:
+            if exc.code != 400:
+                raise
+            # Older models reject thinkingLevel; retry with a zero thinking budget, then with neither.
+            config["thinkingConfig"] = {"thinkingBudget": 0}
+            try:
+                data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
+            except HTTPError as exc2:
+                if exc2.code != 400:
+                    raise
+                config.pop("thinkingConfig")
+                data = _post(f"{API}/models/{model}:generateContent", payload, self.api_key)
         parts = data["candidates"][0]["content"]["parts"]
-        return "".join(p.get("text", "") for p in parts)
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
 
     def generate(self, prompt: str) -> str:
         try:
             return self._call(self.model, prompt)
         except HTTPError as exc:
+            print(f"Gemini HTTP {exc.code}: {exc.read()[:500]!r}", file=sys.stderr)
             if exc.code == 404:
                 for name in list_flash_models(self.api_key):
                     try:
@@ -158,7 +173,9 @@ class Gemini:
                 raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
             raise AssistantError(f"Gemini returned HTTP {exc.code}.") from exc
         except (URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
-            raise AssistantError("Could not read a response from Gemini.") from exc
+            print(f"Gemini call failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+            kind = "timed out" if isinstance(exc, TimeoutError) or "timed out" in str(exc) else type(exc).__name__
+            raise AssistantError(f"Could not read a response from Gemini ({kind}).") from exc
 
 
 def build_prompt(question: str) -> str:
