@@ -2,7 +2,7 @@
 
 **Where is Indian bank credit growing, how has asset quality moved, and can an AI analyst answer questions about it without making numbers up?**
 
-Live app: _link added after deployment_ · [Decision memo](docs/memo.md)
+Live app: [credit-pulse-india.streamlit.app](https://credit-pulse-india.streamlit.app/) · [Decision memo](docs/memo.md)
 
 ## Findings (October 2026)
 
