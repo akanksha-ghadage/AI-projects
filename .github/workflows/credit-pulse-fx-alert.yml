@@ -40,8 +40,8 @@ jobs:
 
       - name: Save new rates
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Akanksha Ghadage"
+          git config user.email "akankshaghadage15@gmail.com"
           git add data/fx/
           if git diff --cached --quiet; then
             echo "No new rates."
