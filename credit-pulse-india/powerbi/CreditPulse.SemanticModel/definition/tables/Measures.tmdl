@@ -1,0 +1,185 @@
+table Measures
+	lineageTag: 7749b290-aa12-5e42-a502-d5c618e6fc5d
+
+	/// Credit outstanding in the current filter, Rs lakh crore. Pick one level of the sector tree, or totals double count.
+	measure 'Credit Outstanding (Rs lakh cr)' = ```
+			DIVIDE ( SUM ( fact_credit_monthly[outstanding_cr] ), 100000 )
+			```
+		formatString: #,0.0
+		displayFolder: Credit
+		lineageTag: 42e9a842-2055-5c19-a95f-050b99512a7a
+
+	/// Growth against the year-ago figure printed in the same RBI release (like for like).
+	measure 'Credit YoY Growth %' = ```
+			VAR cur = SUM ( fact_credit_monthly[outstanding_cr] )
+			VAR ago = SUM ( fact_credit_monthly[year_ago_outstanding_cr] )
+			RETURN DIVIDE ( cur - ago, ago )
+			```
+		formatString: 0.0%
+		displayFolder: Credit
+		lineageTag: 3f3f453a-2e35-58ce-bfd9-c7af19ba385d
+
+	/// Rupees of credit added over 12 months, Rs lakh crore.
+	measure 'Credit Added 12m (Rs lakh cr)' = ```
+			DIVIDE ( SUM ( fact_credit_monthly[outstanding_cr] ) - SUM ( fact_credit_monthly[year_ago_outstanding_cr] ), 100000 )
+			```
+		formatString: #,0.00
+		displayFolder: Credit
+		lineageTag: 802b65a8-f067-5d9f-badc-c8ce852d3088
+
+	/// Most recent month in the credit data.
+	measure 'Latest Credit Month' = ```
+			CALCULATE ( MAX ( fact_credit_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+			```
+		formatString: mmm yyyy
+		displayFolder: Credit
+		lineageTag: 65effddf-248b-574c-9b65-1d166c7ed3d7
+
+	/// Credit added over 12 months to the latest month.
+	measure 'Credit Added 12m, Latest (Rs lakh cr)' = ```
+			VAR m = [Latest Credit Month]
+			RETURN CALCULATE ( [Credit Added 12m (Rs lakh cr)], REMOVEFILTERS ( dim_date ), dim_date[month_start] = m )
+			```
+		formatString: #,0.00
+		displayFolder: Credit
+		lineageTag: 24776eae-7671-567a-a661-123ab24b7688
+
+	/// Total bank credit in the latest month.
+	measure 'Bank Credit, Latest (Rs lakh cr)' = ```
+			VAR m = [Latest Credit Month]
+			RETURN CALCULATE ( [Credit Outstanding (Rs lakh cr)], REMOVEFILTERS ( dim_date ), dim_date[month_start] = m, REMOVEFILTERS ( dim_sector ), dim_sector[sector_code] = "I" )
+			```
+		formatString: #,0.0
+		displayFolder: Credit
+		lineageTag: 9472a94d-9436-5e1f-bf82-ca0f4a47d1d5
+
+	/// Year-on-year growth of total bank credit in the latest month.
+	measure 'Bank Credit Growth, Latest %' = ```
+			VAR m = [Latest Credit Month]
+			RETURN CALCULATE ( [Credit YoY Growth %], REMOVEFILTERS ( dim_date ), dim_date[month_start] = m, REMOVEFILTERS ( dim_sector ), dim_sector[sector_code] = "I" )
+			```
+		formatString: 0.0%
+		displayFolder: Credit
+		lineageTag: 1a07f04f-3a28-5c1a-935e-3296f4997f12
+
+	/// Bank credit added in the 12 months to the latest month.
+	measure 'Bank Credit Added, Latest (Rs lakh cr)' = ```
+			VAR m = [Latest Credit Month]
+			RETURN CALCULATE ( [Credit Added 12m (Rs lakh cr)], REMOVEFILTERS ( dim_date ), dim_date[month_start] = m, REMOVEFILTERS ( dim_sector ), dim_sector[sector_code] = "I" )
+			```
+		formatString: #,0.0
+		displayFolder: Credit
+		lineageTag: f92c00e9-3b89-5cc2-bf1c-48cc84d86dab
+
+	/// Gross NPAs over gross advances, summed first and divided once (never an average of ratios).
+	measure 'Gross NPA Ratio %' = ```
+			DIVIDE ( SUM ( fact_npa_bank_group[gross_npa_cr] ), SUM ( fact_npa_bank_group[gross_advances_cr] ) )
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: a7998dc6-00a2-581a-9da9-c72e60531b9c
+
+	/// Net NPAs over net advances.
+	measure 'Net NPA Ratio %' = ```
+			DIVIDE ( SUM ( fact_npa_bank_group[net_npa_cr] ), SUM ( fact_npa_bank_group[net_advances_cr] ) )
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: 6cace2e7-2c5b-5764-9396-fcb5f42c6cd7
+
+	/// Gross NPA ratio of all scheduled commercial banks at the latest end-March.
+	measure 'Gross NPA Ratio, Latest (all banks) %' = ```
+			VAR y = CALCULATE ( MAX ( fact_npa_bank_group[year_end_march] ), REMOVEFILTERS ( dim_date ) )
+			RETURN CALCULATE ( [Gross NPA Ratio %], REMOVEFILTERS ( dim_date ), fact_npa_bank_group[year_end_march] = y, REMOVEFILTERS ( dim_bank_group ), dim_bank_group[bank_group] = "Scheduled Commercial Banks" )
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: fe0e2ae0-f06b-5f1d-9c09-2746f4009970
+
+	/// Change in percentage points against the year before.
+	measure 'Gross NPA Ratio Change (pp)' = ```
+			VAR y = MAX ( fact_npa_bank_group[year_end_march] )
+			VAR prev = CALCULATE ( [Gross NPA Ratio %], REMOVEFILTERS ( dim_date ), fact_npa_bank_group[year_end_march] = y - 1 )
+			RETURN IF ( NOT ISBLANK ( prev ), ( [Gross NPA Ratio %] - prev ) * 100 )
+			```
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Bad loans
+		lineageTag: 2795fdec-82aa-5d4b-9876-2d447f9369c8
+
+	/// Gross NPA ratio from the Financial Stability Report. Blank unless one line, one bank group and one half-year are selected: RBI's ratios can't be averaged.
+	measure 'FSR GNPA Ratio %' = ```
+			IF (
+			    HASONEVALUE ( fact_npa_fsr[category] ) && HASONEVALUE ( fact_npa_fsr[bank_group] ) && HASONEVALUE ( fact_npa_fsr[month_start] ),
+			    MAX ( fact_npa_fsr[gnpa_ratio_pct] ) / 100
+			)
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: 934359d8-793b-5046-955a-61cc53b17032
+
+	/// FSR gross NPA ratio at the latest half-year end.
+	measure 'FSR GNPA Ratio, Latest %' = ```
+			VAR h = CALCULATE ( MAX ( fact_npa_fsr[month_start] ), REMOVEFILTERS ( dim_date ) )
+			RETURN CALCULATE ( [FSR GNPA Ratio %], REMOVEFILTERS ( dim_date ), fact_npa_fsr[month_start] = h )
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: 3ccbf3ae-580c-5d61-baad-097cde4ff248
+
+	/// A broad sector's share of all gross NPAs at the latest half-year end.
+	measure 'Share of Bad Loans, Latest %' = ```
+			VAR h = CALCULATE ( MAX ( fact_npa_fsr[month_start] ), REMOVEFILTERS ( dim_date ) )
+			RETURN CALCULATE ( MAX ( fact_npa_fsr[share_of_gnpa_pct] ) / 100, REMOVEFILTERS ( dim_date ), fact_npa_fsr[month_start] = h, fact_npa_fsr[breakdown] = "Broad sector" )
+			```
+		formatString: 0.0%
+		displayFolder: Bad loans
+		lineageTag: c0ece829-02e4-53ef-8cf9-379b00191489
+
+	/// FBIL reference rate, rupees per unit (per yen for JPY). Pick one currency.
+	measure 'INR per Unit' = ```
+			AVERAGE ( fact_fx_rates[inr_per_unit] )
+			```
+		formatString: 0.00
+		displayFolder: Rupee
+		lineageTag: 2ace74fc-8252-57cf-8dcc-713c2c8609a6
+
+	/// Latest FBIL rupee-dollar rate in the data.
+	measure 'INR per USD, Latest' = ```
+			VAR d = CALCULATE ( MAX ( fact_fx_rates[date] ), REMOVEFILTERS ( dim_date ), fact_fx_rates[currency] = "USD" )
+			RETURN CALCULATE ( AVERAGE ( fact_fx_rates[inr_per_unit] ), REMOVEFILTERS ( dim_date ), fact_fx_rates[currency] = "USD", fact_fx_rates[date] = d )
+			```
+		formatString: 0.00
+		displayFolder: Rupee
+		lineageTag: 96c20d11-0765-50ae-ac5d-69a9c2a6481a
+
+	/// Days flagged as alerts (z of at least 4 and a move of at least 0.5%).
+	measure 'Rupee Alerts' = ```
+			CALCULATE ( COUNTROWS ( fact_fx_flags ), fact_fx_flags[level] = "alert" )
+			```
+		formatString: 0
+		displayFolder: Rupee
+		lineageTag: bebd298a-2510-561f-9052-114f144f2a95
+
+	/// Days flagged as watch (z of at least 3 and a move of at least 0.3%).
+	measure 'Rupee Watches' = ```
+			CALCULATE ( COUNTROWS ( fact_fx_flags ), fact_fx_flags[level] = "watch" )
+			```
+		formatString: 0
+		displayFolder: Rupee
+		lineageTag: d5e897de-f9dd-5c2f-935e-227c8efef2cd
+
+	column Value
+		isHidden
+		formatString: 0
+		lineageTag: d0490841-d6d8-5f09-83ff-80e65ee70605
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Measures = calculated
+		mode: import
+		source = ```
+				{0}
+				```

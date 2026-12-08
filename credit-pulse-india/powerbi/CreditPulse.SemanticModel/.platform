@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "CreditPulse"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f8bfac7a-b986-55d4-85f6-25bb8ed9154d"
+  }
+}

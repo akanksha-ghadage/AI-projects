@@ -1,0 +1,22 @@
+check_id,description,status,detail
+C01,Every month between the first and last release is present,PASS,"23 of 23 months, Dec 2024 to Oct 2026"
+C02,Each release has all 43 sector lines,PASS,0 releases with missing or extra lines
+C03,One row per month and sector (no duplicates),PASS,0 duplicate keys
+C04,No missing or negative amounts,PASS,0 bad values
+C05,Bank credit = food credit + non-food credit,PASS,largest gap Rs 1 crore (rounding allows 2)
+C06,Industry = micro and small + medium + large,PASS,worst gap 0.000%
+C07,Personal loans = sum of its 9 lines,PASS,worst gap 0.000%
+C08,Services = sum of its 10 lines,PASS,worst gap 0.000%
+C09,Sector lines cover 93-97% of non-food credit every month,PASS,"sectors miss 4.7% to 5.3% of non-food credit. RBI's sector data come from 41 banks with about 95% of non-food credit, so a steady gap of about 5% is expected"
+C10,Year-ago values match what was first published (within 5%),WARN,"10 of 458 comparable values restated by more than 5%; largest: Transport operators for Oct 2026 release, -26.0%"
+C11,"No year-on-year growth above 50% on lines over Rs 5,000 crore",WARN,"65 rows: Advances against fixed deposits, Computer software, Food credit, Loans against gold jewellery, Priority sector: renewable energy, Public financial institutions"
+C12,No growth rate mixes pre- and post-HDFC merger numbers,PASS,0 rows; all year-ago dates are after 1 July 2023
+C13,Latest credit data is no more than 75 days old,PASS,"latest month Oct 2026, 68 days before 08 Dec 2026"
+N01,Gross NPA ratio matches gross NPA / gross advances,PASS,0 rows off by more than 0.15 pp
+N02,"Net NPA never exceeds gross NPA, amounts positive",PASS,0 bad rows
+N03,Bank groups add up to all scheduled commercial banks (within 1%),PASS,"worst gap 0.00% (from 2018-19, when small finance banks start)"
+N04,Two RBI NPA tables agree on total gross NPA for March 2025 (within 1%),WARN,"Handbook Rs 431,634 crore vs Trend and Progress Rs 419,099 crore (2.9%). The second table covers domestic operations only, so it is lower"
+S01,Two FSR reports agree on the half-years they share (within 0.15 pp),WARN,"63 of 66 overlapping values agree within 0.15 pp; differ: Other personal loans (FBs, Sep-24) 0.0 then 2.2; Other personal loans (FBs, Mar-25) 0.0 then 2.2; Other personal loans (FBs, Sep-25) 0.0 then 1.9"
+S02,FSR GNPA ratios are between 0% and 30%,PASS,0 rows outside
+S03,Sector shares of gross NPAs add up to about 100% (within 1 pp),PASS,Mar-26: 99.3%; Sep-25: 99.2%
+S04,Handbook all-bank GNPA ratio for March 2025 sits between the FSR sector ratios,PASS,Handbook 2.2% vs FSR sectors 1.2% to 6.1%

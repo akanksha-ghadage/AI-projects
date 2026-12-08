@@ -1,0 +1,6 @@
+bank_group,short_name,sort_order
+Scheduled Commercial Banks,All SCBs,0
+Public Sector Banks,PSBs,1
+Private Sector Banks,PVBs,2
+Foreign Banks,FBs,3
+Small Finance Banks,SFBs,4

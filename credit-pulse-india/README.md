@@ -64,6 +64,18 @@ Every Monday at 8:30 AM IST, a [GitHub Action](../.github/workflows/credit-pulse
 
 The **Weekly brief** tab shows the latest brief, what was dropped, and the facts, and it can write a fresh preview with either model. To let the Action use AI, add `GEMINI_API_KEY` (or `GROQ_API_KEY`) under the repo's Settings > Secrets and variables > Actions.
 
+## Power BI report
+
+[powerbi/](powerbi/) holds a Power BI project (PBIP) you can open in Power BI Desktop: a star-schema semantic model in TMDL and a three-page report in PBIR, all plain text in git.
+
+- **Model.** A month calendar (`dim_date`, built in Power Query so it never runs out), `dim_sector` and `dim_bank_group`, and five fact tables: monthly credit by sector, NPAs by bank group, FSR sector NPAs, FBIL rupee rates and the rupee flags. Every fact joins to the calendar on `month_start`.
+- **Measures.** 19 DAX measures in display folders. Ratios are summed first and divided once (`Gross NPA Ratio %` is NPAs over advances, never an average of bank ratios). Growth uses the year-ago figure from the same RBI release. `FSR GNPA Ratio %` stays blank unless one line, one bank group and one half-year are selected, because RBI's ratios can't be averaged.
+- **Pages.** Bank credit (headline cards, growth by main sector, credit added by line), Bad loans (NPA ratio by bank group since 2013-14, FSR sectors half-yearly, industry sub-sectors) and Rupee watch (latest rate, alert counts, currency slicer, flagged days).
+- **Data.** Tables load from this repo on GitHub (the `BaseUrl` parameter), so a refresh picks up the rupee rates the daily Action commits. `python -m scripts.build_powerbi` rewrites the CSVs in [powerbi/data/](powerbi/data/) and the model and report files.
+- **Checked.** Tests confirm every CSV has the columns the model reads, every field in every visual and every column in the DAX exists, the keys join, and the NPA and growth measures give back the figures RBI prints. The report files validate against Microsoft's published schemas.
+
+To open it: install Power BI Desktop (Windows), turn on *Power BI Project (.pbip) save option* under File > Options > Preview features if your version asks, open `powerbi/CreditPulse.pbip`, and click Refresh. To share it, Publish to a Power BI workspace.
+
 ## What's in the app
 
 | Tab | What it shows |
@@ -120,7 +132,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 30 tests: quality checks, SQL guard, scorer, search, brief check, FSR
+pytest -q                    # 33 tests: quality checks, SQL guard, scorer, search, brief check, FSR, Power BI
 streamlit run app/streamlit_app.py
 ```
 
@@ -142,6 +154,7 @@ src/evaluate.py  30-question known-answer test and model comparison
 src/rag.py       circular search (BM25), cited answers, search test
 src/fx.py        rupee watch: fetch, checks, anomaly flags, summary
 src/weekly.py    weekly brief: facts, AI bullets, number check
+powerbi/         Power BI project: TMDL model, PBIR report, CSV extracts (scripts/build_powerbi.py)
 eval/runs/       saved test runs, one per model and prompt
 app/             Streamlit app
 docs/memo.md     one-page decision memo
@@ -149,4 +162,4 @@ docs/memo.md     one-page decision memo
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark and Power BI.
+Microsoft Fabric lakehouse with PySpark, feeding the Power BI model.

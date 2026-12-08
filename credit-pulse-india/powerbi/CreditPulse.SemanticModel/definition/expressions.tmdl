@@ -1,0 +1,5 @@
+expression BaseUrl = "https://raw.githubusercontent.com/akanksha-ghadage/AI-projects/main/credit-pulse-india/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 78fe6025-b67d-5baa-8427-d3316c3f1d04
+
+	annotation PBI_ResultType = Text
+

@@ -1,0 +1,28 @@
+relationship 4d31bb74-51c0-51af-9340-916b66ff9e2e
+	fromColumn: fact_credit_monthly.month_start
+	toColumn: dim_date.month_start
+
+relationship 3124a795-c4d2-5f26-9b47-2407e3ce86d3
+	fromColumn: fact_credit_monthly.sector_code
+	toColumn: dim_sector.sector_code
+
+relationship 7d0d2ecc-3344-5e86-a05d-cc3e1768a976
+	fromColumn: fact_npa_bank_group.month_start
+	toColumn: dim_date.month_start
+
+relationship 739c3c49-7876-5907-81f4-f2054f9a8976
+	fromColumn: fact_npa_bank_group.bank_group
+	toColumn: dim_bank_group.bank_group
+
+relationship 71c21b8d-5859-5e28-ac88-fe09089f0089
+	fromColumn: fact_npa_fsr.month_start
+	toColumn: dim_date.month_start
+
+relationship 6a2e1fa5-e7b1-51f7-a201-3a37fa4121b2
+	fromColumn: fact_fx_rates.month_start
+	toColumn: dim_date.month_start
+
+relationship bc7a7da3-b066-5be3-a809-d42859428e88
+	fromColumn: fact_fx_flags.month_start
+	toColumn: dim_date.month_start
+

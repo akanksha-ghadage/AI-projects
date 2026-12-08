@@ -1,0 +1,64 @@
+table fact_credit_monthly
+	lineageTag: a2278abb-2955-59a5-9c5c-0bc11afd0274
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		lineageTag: de1ff9af-ebc7-5547-878f-59af4c5a3ba8
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column sector_code
+		dataType: string
+		isHidden
+		lineageTag: 804fbbd2-f94d-5660-8130-1bb02df8fd0c
+		summarizeBy: none
+		sourceColumn: sector_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column outstanding_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: d07d7b31-8a45-5a5e-85cc-cbbf730ece1f
+		summarizeBy: none
+		sourceColumn: outstanding_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_ago_outstanding_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 258b9b14-b9c8-5746-86e8-fb6f22c3fcd0
+		summarizeBy: none
+		sourceColumn: year_ago_outstanding_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_release
+		dataType: string
+		lineageTag: 7f12e98b-33f6-5219-988d-5d23934167f2
+		summarizeBy: none
+		sourceColumn: source_release
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_credit_monthly = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "powerbi/data/fact_credit_monthly.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Promoted, {"month_start", "sector_code", "outstanding_cr", "year_ago_outstanding_cr", "source_release"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"month_start", type date}, {"sector_code", type text}, {"outstanding_cr", Int64.Type}, {"year_ago_outstanding_cr", Int64.Type}, {"source_release", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

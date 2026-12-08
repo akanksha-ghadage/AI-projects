@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.5.0/schema.json",
+  "name": "fx_table",
+  "position": {
+    "x": 800,
+    "y": 206,
+    "z": 5000,
+    "height": 490,
+    "width": 456,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_fx_flags"
+                    }
+                  },
+                  "Property": "date"
+                }
+              },
+              "queryRef": "fact_fx_flags.date",
+              "nativeQueryRef": "date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_fx_flags"
+                    }
+                  },
+                  "Property": "currency"
+                }
+              },
+              "queryRef": "fact_fx_flags.currency",
+              "nativeQueryRef": "currency"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_fx_flags"
+                    }
+                  },
+                  "Property": "move_pct"
+                }
+              },
+              "queryRef": "fact_fx_flags.move_pct",
+              "nativeQueryRef": "move_pct"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_fx_flags"
+                    }
+                  },
+                  "Property": "z"
+                }
+              },
+              "queryRef": "fact_fx_flags.z",
+              "nativeQueryRef": "z"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_fx_flags"
+                    }
+                  },
+                  "Property": "level"
+                }
+              },
+              "queryRef": "fact_fx_flags.level",
+              "nativeQueryRef": "level"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Flagged days'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

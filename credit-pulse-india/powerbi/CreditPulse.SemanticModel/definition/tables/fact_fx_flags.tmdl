@@ -1,0 +1,82 @@
+table fact_fx_flags
+	lineageTag: dc250c42-ffc2-54aa-8e60-59b6777de3ed
+
+	column date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: f3582b0a-62ab-5fb3-ba11-a98c251600f3
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column currency
+		dataType: string
+		lineageTag: 28dd25f5-566d-56cf-ac2a-0f67f21b6f39
+		summarizeBy: none
+		sourceColumn: currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column inr_per_unit
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 5cd531d1-753b-5e43-8827-6f3fba546560
+		summarizeBy: none
+		sourceColumn: inr_per_unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column move_pct
+		dataType: double
+		formatString: 0.00
+		lineageTag: 56b81b76-9228-5c4b-b05d-2eb11bc3d6ca
+		summarizeBy: none
+		sourceColumn: move_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column z
+		dataType: double
+		formatString: 0.0
+		lineageTag: 18342d57-f484-5495-90a2-b7691627c91d
+		summarizeBy: none
+		sourceColumn: z
+
+		annotation SummarizationSetBy = Automatic
+
+	column level
+		dataType: string
+		lineageTag: 577028c7-ef62-5e51-b3e3-bf0a80c5c8aa
+		summarizeBy: none
+		sourceColumn: level
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		lineageTag: 21ef0c62-d128-59de-ad36-a440056c1494
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition fact_fx_flags = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/fx/anomalies.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Promoted, {"date", "currency", "inr_per_unit", "move_pct", "z", "level"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"date", type date}, {"currency", type text}, {"inr_per_unit", type number}, {"move_pct", type number}, {"z", type number}, {"level", type text}}, "en-US"),
+				    WithMonth = Table.AddColumn(Typed, "month_start", each Date.StartOfMonth([date]), type date)
+				in
+				    WithMonth
+
+	annotation PBI_ResultType = Table

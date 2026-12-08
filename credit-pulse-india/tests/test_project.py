@@ -340,3 +340,84 @@ def test_fsr_prefers_printed_value_unless_rbi_revised_it():
     assert close[0][5:7] == (1.9, "printed")
     revised = choose_fsr([row("FSR June 2026", 1.9, "bar"), row("FSR December 2025", 0.0, "label")])
     assert revised[0][5:7] == (1.9, "read from chart bar")
+
+
+# ---------------------------------------------------------------- Power BI project
+
+PBI = Path(__file__).resolve().parents[1] / "powerbi"
+
+
+def _tmdl_model():
+    """Tables -> columns, the measure names, and each table's CSV path, read back from the TMDL files."""
+    import re
+
+    columns, measures, sources = {}, set(), {}
+    for f in (PBI / "CreditPulse.SemanticModel" / "definition" / "tables").glob("*.tmdl"):
+        text = f.read_text()
+        table = re.search(r"^table (\S+)", text, re.M).group(1)
+        columns[table] = set(re.findall(r"^\tcolumn (\S+)", text, re.M))
+        measures |= set(re.findall(r"^\tmeasure '([^']+)'", text, re.M))
+        m = re.search(r'BaseUrl & "([^"]+)"', text)
+        if m:
+            sources[table] = m.group(1)
+    return columns, measures, sources
+
+
+def test_powerbi_csvs_match_the_model():
+    import csv
+
+    columns, _, sources = _tmdl_model()
+    root = Path(__file__).resolve().parents[1]
+    assert len(sources) == 8
+    for table, rel in sources.items():
+        with open(root / rel, newline="") as fh:
+            header = set(next(csv.reader(fh)))
+        model_cols = columns[table] - {"month_start"} if table.startswith("fact_fx") else columns[table]
+        assert model_cols <= header, (table, model_cols - header)
+
+
+def test_powerbi_visuals_and_dax_use_real_fields():
+    import re
+
+    columns, measures, _ = _tmdl_model()
+    used = 0
+    for f in (PBI / "CreditPulse.Report" / "definition" / "pages").rglob("visual.json"):
+        for m in re.finditer(r'"(Column|Measure)": \{\s*"Expression": \{\s*"SourceRef": \{\s*"Entity": "([^"]+)"\s*\}\s*\},\s*"Property": "([^"]+)"',
+                             f.read_text()):
+            kind, entity, prop = m.groups()
+            assert (prop in measures) if kind == "Measure" else (prop in columns.get(entity, ())), (f.parent.name, entity, prop)
+            used += 1
+    assert used >= 30
+    dax = (PBI / "CreditPulse.SemanticModel" / "definition" / "tables" / "Measures.tmdl").read_text()
+    dax = dax.split("\tcolumn Value")[0]
+    for table, col in re.findall(r"\b(\w+)\[(\w+)\]", dax):
+        assert col in columns[table], (table, col)
+    for ref in re.findall(r"(?<![\w\]])\[([^\]]+)\]", dax):
+        assert ref in measures, ref
+    rel = (PBI / "CreditPulse.SemanticModel" / "definition" / "relationships.tmdl").read_text()
+    for table, col in re.findall(r"Column: (\w+)\.(\w+)", rel):
+        assert col in columns[table], (table, col)
+
+
+def test_powerbi_keys_join_and_measures_match_the_database(db):
+    import pandas as pd
+
+    data = PBI / "data"
+    sector = pd.read_csv(data / "dim_sector.csv", dtype=str)
+    credit = pd.read_csv(data / "fact_credit_monthly.csv", dtype={"sector_code": str})
+    npa = pd.read_csv(data / "fact_npa_bank_group.csv")
+    banks = pd.read_csv(data / "dim_bank_group.csv")
+    assert sector.sector_code.is_unique and set(credit.sector_code) <= set(sector.sector_code)
+    assert set(npa.bank_group) <= set(banks.bank_group)
+    # "Gross NPA Ratio %" divides sums; it must give back the ratio RBI prints for each row
+    expected = run_query(db, "SELECT bank_group, year_end_march, gnpa_ratio_pct FROM fact_npa_bank_group")["rows"]
+    got = npa.set_index(["bank_group", "year_end_march"])
+    for bank, year, pct in expected:
+        if pct is not None:
+            r = got.loc[(bank, year)]
+            assert abs(100 * r.gross_npa_cr / r.gross_advances_cr - pct) < 0.06, (bank, year)
+    # "Bank Credit Growth, Latest %" for code I
+    last = credit[(credit.month_start == credit.month_start.max()) & (credit.sector_code == "I")].iloc[0]
+    growth = run_query(db, f"SELECT yoy_growth_pct FROM fact_credit_monthly WHERE sector_code = 'I' "
+                           f"AND data_month = '{last.month_start}'")["rows"][0][0]
+    assert abs(100 * (last.outstanding_cr / last.year_ago_outstanding_cr - 1) - growth) < 0.05

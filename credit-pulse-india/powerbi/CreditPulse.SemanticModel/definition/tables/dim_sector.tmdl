@@ -1,0 +1,57 @@
+table dim_sector
+	lineageTag: eecbc78b-5b24-552b-8df4-b1ef8bb0a065
+
+	column sector_code
+		dataType: string
+		lineageTag: bf43abb1-add7-56a6-b021-017cbb60500c
+		summarizeBy: none
+		sourceColumn: sector_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column sector_name
+		dataType: string
+		lineageTag: 088e5749-1580-58a6-b0df-41eabd34c499
+		summarizeBy: none
+		sourceColumn: sector_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column level
+		dataType: int64
+		formatString: 0
+		lineageTag: e09c5aab-967c-558f-914e-7ad966f82d75
+		summarizeBy: none
+		sourceColumn: level
+
+		annotation SummarizationSetBy = Automatic
+
+	column parent_code
+		dataType: string
+		isHidden
+		lineageTag: 15560358-04ea-5cdd-8157-c39ed0d6fd94
+		summarizeBy: none
+		sourceColumn: parent_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 1e888589-98dd-5cd5-b3f9-4491f4339df0
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_sector = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "powerbi/data/dim_sector.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Promoted, {"sector_code", "sector_name", "level", "parent_code", "segment"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"sector_code", type text}, {"sector_name", type text}, {"level", Int64.Type}, {"parent_code", type text}, {"segment", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

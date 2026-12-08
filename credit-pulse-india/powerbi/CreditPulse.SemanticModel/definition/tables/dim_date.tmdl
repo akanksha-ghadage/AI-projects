@@ -1,0 +1,82 @@
+table dim_date
+	lineageTag: 3700196a-8eef-5b81-9ad5-066e4d8d66a9
+	dataCategory: Time
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 7ffdcc0d-b699-5540-9513-69f09932cef5
+		isKey
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 24bf6ff2-b18e-566c-8561-f0a769720ea7
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_num
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 71093cee-38c6-5fd6-bf82-c9a995599e7a
+		summarizeBy: none
+		sourceColumn: month_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_label
+		dataType: string
+		lineageTag: b9954c00-1c31-5829-87c9-55f4cf49742d
+		summarizeBy: none
+		sourceColumn: month_label
+		sortByColumn: month_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_sort
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: beb4d4a2-29ae-576e-8a17-20be9f786c34
+		summarizeBy: none
+		sourceColumn: month_sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column fiscal_year
+		dataType: string
+		lineageTag: e946cda7-ebbf-57f2-a88f-bba36e6cc4cc
+		summarizeBy: none
+		sourceColumn: fiscal_year
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Start = #date(2013, 3, 1),
+				    End = Date.StartOfMonth(Date.AddMonths(Date.From(DateTime.LocalNow()), 12)),
+				    Months = List.Generate(() => Start, each _ <= End, each Date.AddMonths(_, 1)),
+				    AsTable = Table.FromList(Months, Splitter.SplitByNothing(), {"month_start"}),
+				    Typed = Table.TransformColumnTypes(AsTable, {{"month_start", type date}}),
+				    AddYear = Table.AddColumn(Typed, "year", each Date.Year([month_start]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddYear, "month_num", each Date.Month([month_start]), Int64.Type),
+				    AddLabel = Table.AddColumn(AddMonth, "month_label", each Date.ToText([month_start], "MMM yyyy", "en-US"), type text),
+				    AddSort = Table.AddColumn(AddLabel, "month_sort", each [year] * 100 + [month_num], Int64.Type),
+				    AddFY = Table.AddColumn(AddSort, "fiscal_year", each
+				        let y = if [month_num] >= 4 then [year] else [year] - 1
+				        in Text.From(y) & "-" & Text.End(Text.From(y + 1), 2), type text)
+				in
+				    AddFY
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,93 @@
+table fact_npa_bank_group
+	lineageTag: 55968932-b859-50b3-9877-4aedd15aa7e4
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		isHidden
+		lineageTag: 01f5d934-ef80-5025-8a85-c19d517e96dd
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fiscal_year
+		dataType: string
+		lineageTag: 85d359c9-28c7-5b2f-8d1e-0663e0ef32a4
+		summarizeBy: none
+		sourceColumn: fiscal_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_end_march
+		dataType: int64
+		formatString: 0
+		lineageTag: 4766e691-401c-5498-b83e-5c0ff20bf0b7
+		summarizeBy: none
+		sourceColumn: year_end_march
+
+		annotation SummarizationSetBy = Automatic
+
+	column bank_group
+		dataType: string
+		isHidden
+		lineageTag: 5313099e-4f20-5178-8da1-05c7290c578c
+		summarizeBy: none
+		sourceColumn: bank_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column gross_advances_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: f40960b6-b4f3-5f60-91b6-97732184fc38
+		summarizeBy: none
+		sourceColumn: gross_advances_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_advances_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: bd6f5b63-ced0-5a0d-8be2-27818ada662c
+		summarizeBy: none
+		sourceColumn: net_advances_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	column gross_npa_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 04d66a2c-227b-54b9-8713-3e5a26960fb0
+		summarizeBy: none
+		sourceColumn: gross_npa_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_npa_cr
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 89a07092-ef5b-5a66-9bed-c77138602e29
+		summarizeBy: none
+		sourceColumn: net_npa_cr
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_npa_bank_group = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "powerbi/data/fact_npa_bank_group.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Promoted, {"month_start", "fiscal_year", "year_end_march", "bank_group", "gross_advances_cr", "net_advances_cr", "gross_npa_cr", "net_npa_cr"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"month_start", type date}, {"fiscal_year", type text}, {"year_end_march", Int64.Type}, {"bank_group", type text}, {"gross_advances_cr", Int64.Type}, {"net_advances_cr", Int64.Type}, {"gross_npa_cr", Int64.Type}, {"net_npa_cr", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
