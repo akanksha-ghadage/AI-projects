@@ -14,5 +14,20 @@
 .stApp [data-testid="stMetric"] {background:#fff; border:1px solid var(--border); border-radius:11px; padding:.8rem 1rem; font-variant-numeric: tabular-nums;}
 .stApp [data-testid="stTabs"] [role="tab"] {min-height:44px; font-weight:650;}
 .stApp h2, .stApp h3 {letter-spacing:-.03em; color:var(--ink);}
+.stApp, .stApp [data-testid="stMain"] {color: var(--ink);}
+.stApp [data-testid="stMain"] :is([data-testid="stMetric"] :is([data-testid="stMetricLabel"], [data-testid="stMetricValue"]),
+  [data-testid="stWidgetLabel"], [data-testid="stExpander"] summary, [data-testid="stMarkdownContainer"], [data-testid="stText"]) :is(p, li, strong, div) {color: var(--ink);}
+.stApp [data-testid="stMetricValue"] {color: var(--ink);}
+.stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] p {color: var(--muted);}
+.stApp [data-testid="stTabs"] [role="tab"] p {color: var(--ink);}
+.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {color: #257de0;}
+.stApp [data-testid="stVegaLiteChart"] :is(.role-axis-label, .role-legend-label) text {fill: var(--muted);}
+.stApp [data-testid="stVegaLiteChart"] :is(.role-axis-title, .role-legend-title) text {fill: var(--ink);}
+.stApp [data-testid="stMetricDelta"] {background:#e7f5ec !important; color:#1d6b3a !important;}
+.stApp [data-testid="stMetricDelta"] :is(p, div, svg) {color:#1d6b3a !important; fill:#1d6b3a !important;}
+.stApp .hero p {color:#dce7f3 !important;}
+.stApp .hero .context {color:#a9c9ee !important;}
+.stApp .hero .ref strong {color:#fff !important;}
+.stApp .hero .ref span {color:#b9cde3 !important;}
 @media (max-width:640px){ .hero{grid-template-columns:1fr;} .hero .ref{border-left:0; border-top:1px solid #5d7fa6; padding:.7rem 0 0;} }
 </style>
