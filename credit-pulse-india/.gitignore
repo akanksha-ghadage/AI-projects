@@ -1,0 +1,5 @@
+data/*.duckdb
+data/*.duckdb.wal
+.streamlit/secrets.toml
+app/.streamlit/secrets.toml
+__pycache__/
