@@ -1,35 +1,35 @@
 {
  "week_ending": "2026-12-06",
- "headline": "This week in bank credit and the rupee",
+ "headline": "Indian Bank Credit Growth Accelerates as Rupee Strengthens Against Major Currencies",
  "bullets": [
   {
-   "text": "Bank credit was Rs 231.8 lakh crore in October 2026, up 19.5% year on year (19.4% in September 2026).",
+   "text": "Bank credit reached Rs 231.8 lakh crore in October 2026, marking a 19.5% year-on-year increase.",
    "facts": [
     "F1"
    ]
   },
   {
-   "text": "Fastest-growing main sector in October 2026: Services at 24.3%; slowest: Personal loans at 15.1%.",
+   "text": "Services credit grew fastest at 24.3% in October 2026, while personal loans grew slowest at 15.1%.",
    "facts": [
     "F2"
    ]
   },
   {
-   "text": "NBFCs: 33.1% year on year in October 2026, from 41.8% in September 2026.",
+   "text": "The rupee strengthened against the USD, EUR, GBP, and JPY in the week ending 01 Dec 2026.",
    "facts": [
-    "F3"
+    "F9"
    ]
   },
   {
-   "text": "Loans against gold jewellery: 73.0% year on year in October 2026, from 82.6% in September 2026.",
-   "facts": [
-    "F4"
-   ]
-  },
-  {
-   "text": "Credit card outstanding: 4.8% year on year in October 2026, from 7.2% in September 2026.",
+   "text": "Credit card outstanding growth slowed to 4.8% in October 2026 from 7.2% in September 2026.",
    "facts": [
     "F5"
+   ]
+  },
+  {
+   "text": "Small Finance Banks recorded the highest gross NPA ratio at 3.6% at end-March 2025.",
+   "facts": [
+    "F6"
    ]
   }
  ],
@@ -90,9 +90,9 @@
    "text": "The rate feed is behind: latest rate is 01 Dec 2026, 5 business days before 2026-12-08."
   }
  ],
- "written_by": "template",
- "provider": null,
+ "written_by": "gemini-3.1-flash-lite",
+ "provider": "Gemini",
  "dropped": [],
- "note": "No AI key set; built from the facts.",
+ "note": null,
  "prompt_version": "w1"
 }
