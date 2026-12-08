@@ -87,3 +87,27 @@ def share_bars(df):
     )
     text = bars.mark_text(align="left", dx=4, color=INK, fontSize=11).encode(text=alt.Text("share:Q", format=".1f"))
     return finish((bars + text).properties(height=260))
+
+
+STATUS_SCALE = alt.Scale(domain=["Watch", "Alert"], range=["#fbb315", "#dc3c3d"])
+STATUS_SHAPES = alt.Scale(domain=["Watch", "Alert"], range=["triangle-up", "diamond"])
+
+
+def fx_chart(scored, currency):
+    """Rupee rate for one currency, with unusual days marked. Status colours carry state, and
+    shape plus legend label repeat it so colour never carries it alone."""
+    df = scored[scored["currency"] == currency].copy()
+    df["date"] = pd.to_datetime(df["date"])
+    df["Level"] = df["level"].map({"watch": "Watch", "alert": "Alert"})
+    tips = [alt.Tooltip("date:T", title="Date", format="%d %b %Y"),
+            alt.Tooltip("inr_per_unit:Q", title="₹ per unit", format=".4f"),
+            alt.Tooltip("move_pct:Q", title="Daily move %", format="+.2f"),
+            alt.Tooltip("z:Q", title="z-score", format=".1f")]
+    base = alt.Chart(df).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%b %y")))
+    line = base.mark_line(color=SINGLE, strokeWidth=2).encode(
+        y=alt.Y("inr_per_unit:Q", title=f"₹ per {currency}", scale=alt.Scale(zero=False)), tooltip=tips)
+    marks = base.transform_filter("datum.Level != null").mark_point(size=140, filled=True, opacity=1, stroke="white", strokeWidth=1).encode(
+        y="inr_per_unit:Q",
+        color=alt.Color("Level:N", scale=STATUS_SCALE, legend=alt.Legend(title=None, symbolSize=140, orient="top")),
+        shape=alt.Shape("Level:N", scale=STATUS_SHAPES, legend=None), tooltip=tips + [alt.Tooltip("Level:N")])
+    return finish((line + marks).properties(height=320))
