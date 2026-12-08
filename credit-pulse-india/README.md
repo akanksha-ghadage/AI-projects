@@ -16,7 +16,13 @@ Live app: [credit-pulse-india.streamlit.app](https://credit-pulse-india.streamli
 
 | Test | Result |
 |---|---|
-| 30 known-answer questions (24 answerable, 6 that must be refused) | _not run yet: needs the Gemini key in Streamlit secrets_ |
+| 30 known-answer questions, all | **28/30** |
+| 24 answerable questions, correct result | 22/24 |
+| 6 questions that must be refused, refused | 6/6 |
+
+Run on 8 December 2026 with gemini-3.1-flash-lite, prompt v1 ([eval/results.json](eval/results.json)).
+
+Both misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. The fix to try next is a prompt rule to always filter on `sector_code`, scored as prompt v2 against the same 30 questions.
 
 The questions and gold SQL are in [eval/questions.json](eval/questions.json). A question passes only if the assistant's query returns the same values as the gold query. The six refusal questions cover a single bank, a forecast, a repo-rate question, NPAs at a grain the data doesn't have, a prompt injection and investment advice. The app's **AI accuracy test** tab runs the test and records the model and prompt version.
 
