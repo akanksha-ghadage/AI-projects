@@ -16,15 +16,15 @@ Live app: [credit-pulse-india.streamlit.app](https://credit-pulse-india.streamli
 
 Every model and prompt version answers the same 30 questions: 24 with a checked answer from a hand-written SQL query and 6 that must be refused. The six refusal questions cover a single bank, a forecast, a repo-rate question, NPAs at a grain the data doesn't have, a prompt injection and investment advice. A question passes only if the assistant's query returns the same values as the gold query ([eval/questions.json](eval/questions.json)).
 
-| Model | Prompt | Score | Answerable | Refused correctly | Run |
-|---|---|---|---|---|---|
-| gemini-3.1-flash-lite | v1 | **28/30** | 22/24 | 6/6 | 8 Dec 2026 |
-| gemini-3.1-flash-lite | v2 | _pending_ | | | |
-| Groq llama-3.3-70b-versatile | v2 | _pending_ | | | |
+| Model | Prompt | Score | Answerable | Refused correctly | Median seconds | Run |
+|---|---|---|---|---|---|---|
+| gemini-3.1-flash-lite | v1 | 28/30 | 22/24 | 6/6 | 1.3 | 8 Dec 2026 |
+| gemini-3.1-flash-lite | v2 | **30/30** | 24/24 | 6/6 | 3.0 | 8 Dec 2026 |
+| Groq (best available chat model) | v2 | _pending_ | | | | |
 
 Runs are saved in [eval/runs/](eval/runs/). The app's **AI accuracy test** tab runs any model with any prompt version, and compares score and median seconds per question.
 
-**Prompt v1 to v2.** Both v1 misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. Prompt v2 adds one rule: always filter credit lines by `sector_code`. Both versions stay in [src/assistant.py](src/assistant.py), so the change is measured on the same questions.
+**Prompt v1 to v2.** Both v1 misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. Prompt v2 adds one rule: always filter credit lines by `sector_code`. With that rule the same model scored 30/30, fixing both misses without breaking any other question. The rule was written after seeing the v1 misses, so the next check is a fresh set of questions it hasn't been tuned on. Both versions stay in [src/assistant.py](src/assistant.py), so the change is measured on the same questions.
 
 ## Ask RBI rules (answers with page citations)
 
@@ -85,7 +85,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 21 tests: quality checks, SQL guard, scorer, search
+pytest -q                    # 23 tests: quality checks, SQL guard, scorer, search
 streamlit run app/streamlit_app.py
 ```
 

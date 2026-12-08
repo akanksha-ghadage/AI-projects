@@ -154,40 +154,91 @@ def list_flash_models(api_key: str) -> list[str]:
 
 
 GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+
+
+GROQ_SKIP = ("whisper", "tts", "guard", "compound", "orpheus", "playai", "distil")
+GROQ_PREFER = ("gpt-oss-120b", "70b", "maverick", "kimi", "qwen", "gpt-oss-20b", "scout", "8b")
+
+
+def rank_groq_models(ids: list[str]) -> list[str]:
+    """Chat models first, strongest first, by name hints. Groq retires models often, so the
+    app picks from what the key can see instead of trusting one hard-coded name."""
+    chat = [m for m in ids if not any(s in m.lower() for s in GROQ_SKIP)]
+
+    def rank(m):
+        hit = next((i for i, h in enumerate(GROQ_PREFER) if h in m.lower()), len(GROQ_PREFER))
+        return (hit, m)
+    return sorted(chat, key=rank)
 
 
 class Groq:
     """Second provider for the model comparison. Groq's API is OpenAI-compatible."""
 
     provider = "Groq"
+    working_model: str | None = None  # last model that answered, shared across sessions
 
     def __init__(self, api_key: str, model: str | None = None):
         if not api_key:
             raise AssistantError("No Groq API key. Add GROQ_API_KEY in Streamlit secrets.")
         self.api_key = api_key
-        self.model = model or GROQ_DEFAULT_MODEL
+        self.pinned = model
+        self.model = model or Groq.working_model or GROQ_DEFAULT_MODEL
+
+    def _headers(self):
+        return {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}",
+                "User-Agent": "credit-pulse-india"}
 
     def _send(self, payload):
-        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}",
-                   "User-Agent": "credit-pulse-india"}
-        req = Request(GROQ_API, data=json.dumps(payload).encode(), headers=headers, method="POST")
+        req = Request(GROQ_API, data=json.dumps(payload).encode(), headers=self._headers(), method="POST")
         with urlopen(req, timeout=35) as resp:
             return json.load(resp)
 
-    def generate(self, prompt: str) -> str:
-        payload = {"model": self.model, "temperature": 0, "max_tokens": 1024,
+    def _list_models(self) -> list[str]:
+        req = Request(GROQ_API.replace("/chat/completions", "/models"), headers=self._headers())
+        with urlopen(req, timeout=20) as resp:
+            return [m["id"] for m in json.load(resp).get("data", []) if m.get("active", True)]
+
+    def _complete(self, model, prompt):
+        payload = {"model": model, "temperature": 0, "max_tokens": 1024,
                    "messages": [{"role": "user", "content": prompt}],
                    "response_format": {"type": "json_object"}}
         try:
+            data = self._send(payload)
+        except HTTPError as exc:
+            if exc.code != 400:
+                raise
+            payload.pop("response_format")  # a model without JSON mode; the prompt still asks for JSON
+            data = self._send(payload)
+        return data["choices"][0]["message"]["content"] or ""
+
+    def generate(self, prompt: str) -> str:
+        candidates = [self.model]
+        try:
             try:
-                data = self._send(payload)
+                text = self._complete(self.model, prompt)
             except HTTPError as exc:
-                if exc.code != 400:
+                if exc.code != 404 or self.pinned:
                     raise
-                payload.pop("response_format")  # a model without JSON mode; the prompt still asks for JSON
-                data = self._send(payload)
-            return data["choices"][0]["message"]["content"] or ""
+                # The model was retired: use the best chat model this key can see.
+                print(f"Groq {self.model} HTTP 404: {exc.read()[:200]!r}", file=sys.stderr)
+                candidates = rank_groq_models(self._list_models())[:3]
+                if not candidates:
+                    raise AssistantError("Groq lists no chat models for this key.") from exc
+                last = exc
+                for name in candidates:
+                    try:
+                        text = self._complete(name, prompt)
+                        self.model = name
+                        break
+                    except HTTPError as exc2:
+                        if exc2.code != 404:
+                            raise
+                        last = exc2
+                else:
+                    raise last
+            Groq.working_model = self.model
+            return text
         except HTTPError as exc:
             body = exc.read()
             print(f"Groq {self.model} HTTP {exc.code}: {body[:300]!r}", file=sys.stderr)
