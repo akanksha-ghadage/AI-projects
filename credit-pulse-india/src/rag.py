@@ -151,3 +151,20 @@ def answer(question: str, llm, index: Index, k: int = 5, min_score: float = 4.0)
             ans.citations = [dict(ans.hits[n - 1], n=n) for n in valid]
     ans.latency_s = round(time.time() - start, 2)
     return ans
+
+
+RAG_QUESTIONS = ROOT / "eval" / "rag_questions.json"
+
+
+def retrieval_eval(index: Index, ks=(1, 3, 5)) -> dict:
+    """Share of questions whose hand-checked page (doc, page) is in the top k search results.
+    Needs no API key, so it runs in the tests."""
+    qs = json.loads(RAG_QUESTIONS.read_text())
+    out = {}
+    for k in ks:
+        hits = 0
+        for q in qs:
+            gold = {tuple(g) for g in q["gold"]}
+            hits += any((c["doc_id"], c["page"]) in gold for _, c in index.search(q["question"], k))
+        out[f"hit@{k}"] = f"{hits}/{len(qs)}"
+    return out

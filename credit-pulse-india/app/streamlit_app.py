@@ -248,6 +248,11 @@ with tab_rules:
         with st.expander(f"Library: {len(docs)} RBI documents, {len(index.chunks)} passages"):
             for title, issued, url in docs:
                 st.markdown(f"- [{title}]({url}) ({issued})")
+            from src.rag import retrieval_eval
+
+            scores = retrieval_eval(index)
+            st.caption(f"Search test: for 10 questions with a hand-checked page, the right page is the top result "
+                       f"{scores['hit@1']} times and in the top five {scores['hit@5']} times (eval/rag_questions.json).")
         available = providers()
         rprovider = None
         if not available:

@@ -185,3 +185,10 @@ def test_rag_keeps_only_valid_citations_and_skips_api_when_nothing_matches():
             raise AssertionError("should not call the model")
 
     assert answer("repo rate cricket score", Boom(), idx).action == "not_found"
+
+
+def test_rag_retrieval_finds_the_checked_page_for_every_question():
+    from src.rag import Index, retrieval_eval
+
+    scores = retrieval_eval(Index.load())
+    assert scores["hit@5"] == "10/10" and scores["hit@1"] == "10/10"
