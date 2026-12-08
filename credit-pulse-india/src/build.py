@@ -127,6 +127,7 @@ def build(db_path: Path = DEFAULT_DB) -> Path:
             SELECT * FROM read_csv('{RAW / 'rbi_npa' / 'tpb_table_iv20_sector_gnpa.csv'}', header=true)
             """
         )
+        load_fsr(con)
         con.execute(
             """
             CREATE VIEW v_credit_latest AS
@@ -158,6 +159,51 @@ def build(db_path: Path = DEFAULT_DB) -> Path:
     finally:
         con.close()
     return db_path
+
+
+BREAKDOWN = {"sector": "Broad sector", "personal": "Personal loan type", "industry": "Industry sub-sector"}
+REPORT_ORDER = {"FSR December 2025": 1, "FSR June 2026": 2}
+
+
+def half_year_end(label: str) -> date:
+    mon, yy = label.split("-")
+    return date(2000 + int(yy), 3, 31) if mon == "Mar" else date(2000 + int(yy), 9, 30)
+
+
+def choose_fsr(rows: list[dict]) -> list[dict]:
+    """One value per line and half-year from overlapping FSR reports. The newest report wins,
+    since RBI revises; a value printed in an older report replaces the newest report's bar
+    reading when the two agree within 0.15 pp (the printed one is exact)."""
+    by_key: dict[tuple, list[dict]] = {}
+    for r in rows:
+        if r["panel"] == "sector_share":
+            continue
+        by_key.setdefault((r["panel"], r["category"], r["bank_group"], r["period"]), []).append(r)
+    out = []
+    for (panel, cat, grp, per), rs in by_key.items():
+        rs.sort(key=lambda r: REPORT_ORDER[r["report"]], reverse=True)
+        pick = rs[0]
+        printed = [r for r in rs if r["source"] == "label"]
+        if pick["source"] != "label" and printed and abs(float(printed[0]["gnpa_ratio_pct"]) - float(pick["gnpa_ratio_pct"])) <= 0.15:
+            pick = printed[0]
+        share = next((float(r["gnpa_ratio_pct"]) for r in rows if r["panel"] == "sector_share"
+                      and r["category"] == cat and r["period"] == per and panel == "sector"), None)
+        out.append((half_year_end(per), per, BREAKDOWN[panel], cat, grp, float(pick["gnpa_ratio_pct"]),
+                    "printed" if pick["source"] == "label" else "read from chart bar", pick["report"], share))
+    return sorted(out)
+
+
+def load_fsr(con) -> None:
+    with open(RAW / "fsr" / "fsr_sector_gnpa.csv") as fh:
+        rows = list(csv.DictReader(fh))
+    con.execute("""CREATE TABLE stg_fsr_readings (report VARCHAR, panel VARCHAR, category VARCHAR, bank_group VARCHAR,
+                   period VARCHAR, gnpa_ratio_pct DOUBLE, source VARCHAR)""")
+    con.executemany("INSERT INTO stg_fsr_readings VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    [tuple(r.values()) for r in rows])
+    con.execute("""CREATE TABLE fact_npa_fsr (half_year_end DATE, half_year VARCHAR, breakdown VARCHAR, category VARCHAR,
+                   bank_group VARCHAR, gnpa_ratio_pct DOUBLE, value_source VARCHAR, report VARCHAR,
+                   share_of_gnpa_pct DOUBLE)""")
+    con.executemany("INSERT INTO fact_npa_fsr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", choose_fsr(rows))
 
 
 METRICS = [

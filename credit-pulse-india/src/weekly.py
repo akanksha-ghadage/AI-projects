@@ -76,6 +76,13 @@ def facts(database: Path = DB, rates: pd.DataFrame | None = None, today: date | 
         worst = next(r for r in npa if r[0] != "Scheduled Commercial Banks")
         add(f"Gross NPA ratio of all scheduled commercial banks was {_pct(allb[2])} at end-March {last_year} "
             f"(fiscal {allb[1]}); highest group: {worst[0]} at {_pct(worst[2])}.", "npa")
+        fsr = con.execute("""SELECT half_year_end, category, gnpa_ratio_pct FROM fact_npa_fsr
+                             WHERE breakdown = 'Broad sector' AND bank_group = 'All SCBs'
+                               AND half_year_end = (SELECT max(half_year_end) FROM fact_npa_fsr)
+                             ORDER BY gnpa_ratio_pct DESC""").fetchall()
+        if fsr:
+            add(f"Gross NPA ratio by sector at end-{_month(fsr[0][0])} (RBI Financial Stability Report): "
+                + ", ".join(f"{c} {_pct(v)}" for _, c, v in fsr) + ".", "npa")
         warns = con.execute("SELECT count(*) FROM dq_results WHERE status = 'WARN'").fetchone()[0]
         fails = con.execute("SELECT count(*) FROM dq_results WHERE status = 'FAIL'").fetchone()[0]
         total = con.execute("SELECT count(*) FROM dq_results").fetchone()[0]

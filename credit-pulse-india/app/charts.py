@@ -111,3 +111,25 @@ def fx_chart(scored, currency):
         color=alt.Color("Level:N", scale=STATUS_SCALE, legend=alt.Legend(title=None, symbolSize=140, orient="top")),
         shape=alt.Shape("Level:N", scale=STATUS_SHAPES, legend=None), tooltip=tips + [alt.Tooltip("Level:N")])
     return finish((line + marks).properties(height=320))
+
+
+def fsr_sector_trend(df):
+    """FSR broad-sector GNPA ratios by half-year. Filled points were printed by RBI; hollow ones
+    were read from the chart bars (about +/-0.1 pp)."""
+    d = df.copy()
+    d["sector"] = d["category"].replace({"Agriculture": "Agriculture and allied activities"})
+    d["printed"] = d["value_source"].eq("printed")
+    enc = dict(
+        x=alt.X("half_year_end:T", title=None, axis=alt.Axis(format="%b %y", labelAngle=0, tickCount=5)),
+        y=alt.Y("gnpa_ratio_pct:Q", title="Gross NPA ratio, %"),
+        color=alt.Color("sector:N", scale=SECTOR_SCALE, legend=alt.Legend(orient="top", title=None, labelLimit=260)),
+    )
+    tip = [alt.Tooltip("half_year_end:T", title="Half-year end", format="%b %Y"), alt.Tooltip("sector:N", title="Sector"),
+           alt.Tooltip("gnpa_ratio_pct:Q", title="Gross NPA ratio, %", format=".1f"),
+           alt.Tooltip("value_source:N", title="Value"), alt.Tooltip("report:N", title="From")]
+    lines = alt.Chart(d).mark_line(strokeWidth=2).encode(**enc)
+    pts = alt.Chart(d).mark_point(size=80, strokeWidth=2).encode(
+        **enc, fill=alt.condition("datum.printed", alt.Color("sector:N", scale=SECTOR_SCALE, legend=None),
+                                  alt.value("white")),
+        tooltip=tip)
+    return finish((lines + pts).properties(height=320))

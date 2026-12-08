@@ -10,7 +10,8 @@ Live app: [credit-pulse-india.streamlit.app](https://credit-pulse-india.streamli
 - Services led at **24.3%**. Lending to **NBFCs grew 33.1%** and was the largest source of new credit (₹5.6 lakh crore).
 - **Gold loans grew 73%** after 129% the year before, almost quadrupling in two years.
 - The gross NPA ratio fell to **2.2%** in March 2025 from 11.2% in 2018, but **small finance banks rose from 2.4% to 3.6%**.
-- NPA data end 19 months before the credit data, so the 2026 lending surge is not yet visible in bad-loan numbers.
+- By sector, **farm loans go bad most: 5.1%** of agricultural loans were NPAs in March 2026, and they make up 37% of all bad loans. Industry fell from 3.3% to 1.6% in two years. Among personal loans, **credit cards at public sector banks stand at 13.5%** (RBI Financial Stability Report).
+- Annual NPA data end in March 2025 and the half-yearly sector data in March 2026, so the 2026 lending surge is not yet visible in bad-loan numbers.
 
 ## AI accuracy test
 
@@ -69,12 +70,12 @@ The **Weekly brief** tab shows the latest brief, what was dropped, and the facts
 |---|---|
 | Overview | Credit level and growth, growth by sector over time, where new credit went, sector mix |
 | Sector drill-down | Every line in personal loans, services, industry and the priority sector |
-| Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, and which borrowers the bad loans sit with |
+| Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, by sector half-yearly to March 2026, by industry sub-sector and personal-loan type |
 | Rupee watch | Daily FBIL rupee rates with unusual moves flagged, plus the latest alert summary |
 | Weekly brief | Monday AI summary of credit, NPAs and the rupee, with bullets that fail the number check dropped |
 | Ask the data | Text-to-SQL with Gemini or Groq. Shows the SQL it ran, and refuses questions the data can't answer |
 | Ask RBI rules | Answers from RBI circulars, citing the PDF page for every claim |
-| Data quality | 17 checks that run on every build |
+| Data quality | 21 checks that run on every build |
 | Definitions | Every metric, its formula and coverage notes |
 
 ## How the AI analyst stays safe
@@ -87,11 +88,12 @@ The **Weekly brief** tab shows the latest brief, what was dropped, and the facts
 
 ## Data quality
 
-The build runs 17 checks (see the app's Data quality tab). Today: **14 pass, 3 warn, 0 fail.** The warnings are real features of RBI data, not bugs:
+The build runs 21 checks (see the app's Data quality tab). Today: **17 pass, 4 warn, 0 fail.** The warnings are real features of RBI data, not bugs:
 
 - **Restatements (C10).** In its September 2026 release RBI cut the year-ago figure for transport operators by about ₹69,000 crore and raised vehicle loans by about ₹55,000 crore. Growth here always uses the current and year-ago numbers **from the same release**, so it is like-for-like.
 - **Very high growth (C11).** Gold loans and loans against fixed deposits grew over 40%. Flagged so they are checked, not dropped.
 - **Two NPA tables disagree by 2.9% (N04)** because one covers domestic operations only.
+- **RBI revised a figure between two reports (S01).** The December 2025 Financial Stability Report printed 0.0% for foreign banks' "other personal loans"; the June 2026 report shows 1.9% to 2.2% for the same half-years. The newer report wins. The other 63 of 66 overlapping values agree within 0.15 pp.
 
 Other checks confirm that sub-sectors add up to their parents, that food plus non-food credit equals bank credit, that the sector lines cover a steady 95% of non-food credit (RBI's sample of 41 banks), and that no growth rate mixes pre- and post-HDFC-merger numbers.
 
@@ -103,9 +105,12 @@ Other checks confirm that sub-sectors add up to their parents, that food plus no
 | Gross and net NPAs by bank group | [RBI Handbook of Statistics 2025-26, Table 50](https://rbi.org.in/scripts/PublicationsView.aspx?id=23875) | Bank group by year (end-March) | 2013-14 to 2024-25 |
 | FBIL reference rates (USD, EUR, GBP, JPY) | [Frankfurter API, FBIL provider](https://frankfurter.dev/providers/fbil/) | Currency by business day | Jan 2024 onward, updated each weekday |
 | RBI circulars for the rules tab | [rbidocs.rbi.org.in](https://rbi.org.in/Scripts/NotificationUser.aspx), URLs in [data/raw/rbi_circulars/manifest.csv](data/raw/rbi_circulars/manifest.csv) | Page-tagged passages | 2023 to 2025 |
+| Gross NPA ratio by sector, industry sub-sector and personal-loan type | [RBI Financial Stability Report](https://rbi.org.in/scripts/PublicationReportDetails.aspx?ID=1325), June 2026 and December 2025, Chart 2.3; URLs in [data/raw/fsr/manifest.csv](data/raw/fsr/manifest.csv) | Line (and bank group for personal loans) by half-year | March 2024 to March 2026 |
 | Gross NPAs by borrower type | [RBI Report on Trend and Progress of Banking 2024-25, Table IV.20](https://rbi.org.in/scripts/PublicationsView.aspx?id=23639) | Bank group by year | March 2024 and 2025 |
 
 Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/manifest.csv). The credit values were extracted from RBI's Excel files with [scripts/extract_sibc.js](scripts/extract_sibc.js), and the sum of every extracted value was checked against the source file for all 23 releases. Sector names are mapped through [seeds/sector_map.csv](seeds/sector_map.csv), never renamed by hand. All data are public and contain no personal information.
+
+**Reading numbers off RBI's charts.** The Financial Stability Report prints a value only on the latest bar of each group. The bars are vector shapes in the PDF, so [scripts/extract_fsr.py](scripts/extract_fsr.py) measures every bar and converts height to value with a line fitted on the bars RBI did label. The worst miss on the labelled bars is 0.05 pp. Each value says whether it was printed or read from a bar. The same half-year read from two different reports agrees within 0.15 pp in 63 of 66 cases.
 
 **Coverage.** Sector data cover 41 scheduled commercial banks, about 95% of non-food credit. NPA data are annual and are never joined to monthly credit at month level.
 
@@ -115,7 +120,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 28 tests: quality checks, SQL guard, scorer, search, brief check
+pytest -q                    # 30 tests: quality checks, SQL guard, scorer, search, brief check, FSR
 streamlit run app/streamlit_app.py
 ```
 
@@ -128,8 +133,9 @@ To rebuild the circular passages, download the PDFs listed in `data/raw/rbi_circ
 ```
 data/raw/        RBI extracts, unchanged, plus manifest.csv
 seeds/           sector code to name map
+scripts/         extractors: RBI Excel (extract_sibc.js), circular PDFs, FSR chart bars (extract_fsr.py)
 src/build.py     raw files -> DuckDB tables and views
-src/dq.py        17 data quality checks
+src/dq.py        21 data quality checks
 src/sql_guard.py read-only SQL guard
 src/assistant.py prompts v1/v2, Gemini and Groq clients, query runner
 src/evaluate.py  30-question known-answer test and model comparison
@@ -143,4 +149,4 @@ docs/memo.md     one-page decision memo
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark and Power BI, and NPA data by sector from the Financial Stability Report.
+Microsoft Fabric lakehouse with PySpark and Power BI.

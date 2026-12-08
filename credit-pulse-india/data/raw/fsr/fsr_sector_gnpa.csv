@@ -1,0 +1,241 @@
+report,panel,category,bank_group,period,gnpa_ratio_pct,source
+FSR June 2026,sector,Agriculture,All SCBs,Sep-24,6.1,bar
+FSR June 2026,sector,Agriculture,All SCBs,Mar-25,6.1,bar
+FSR June 2026,sector,Agriculture,All SCBs,Sep-25,5.9,bar
+FSR June 2026,sector,Agriculture,All SCBs,Mar-26,5.1,label
+FSR June 2026,sector,Industry,All SCBs,Sep-24,2.9,bar
+FSR June 2026,sector,Industry,All SCBs,Mar-25,2.3,bar
+FSR June 2026,sector,Industry,All SCBs,Sep-25,1.9,bar
+FSR June 2026,sector,Industry,All SCBs,Mar-26,1.6,label
+FSR June 2026,sector,Services,All SCBs,Sep-24,2.5,bar
+FSR June 2026,sector,Services,All SCBs,Mar-25,2.0,bar
+FSR June 2026,sector,Services,All SCBs,Sep-25,1.8,bar
+FSR June 2026,sector,Services,All SCBs,Mar-26,1.5,label
+FSR June 2026,sector,Personal loans,All SCBs,Sep-24,1.2,bar
+FSR June 2026,sector,Personal loans,All SCBs,Mar-25,1.2,bar
+FSR June 2026,sector,Personal loans,All SCBs,Sep-25,1.1,bar
+FSR June 2026,sector,Personal loans,All SCBs,Mar-26,1.0,label
+FSR June 2026,personal,Housing loans,PSBs,Sep-24,1.1,bar
+FSR June 2026,personal,Housing loans,PSBs,Mar-25,1.0,bar
+FSR June 2026,personal,Housing loans,PSBs,Sep-25,0.9,bar
+FSR June 2026,personal,Housing loans,PSBs,Mar-26,0.7,label
+FSR June 2026,personal,Housing loans,PVBs,Sep-24,0.9,bar
+FSR June 2026,personal,Housing loans,PVBs,Mar-25,0.9,bar
+FSR June 2026,personal,Housing loans,PVBs,Sep-25,0.9,bar
+FSR June 2026,personal,Housing loans,PVBs,Mar-26,0.8,label
+FSR June 2026,personal,Housing loans,FBs,Sep-24,1.3,bar
+FSR June 2026,personal,Housing loans,FBs,Mar-25,0.9,bar
+FSR June 2026,personal,Housing loans,FBs,Sep-25,1.2,bar
+FSR June 2026,personal,Housing loans,FBs,Mar-26,0.8,label
+FSR June 2026,personal,Housing loans,All SCBs,Sep-24,1.0,bar
+FSR June 2026,personal,Housing loans,All SCBs,Mar-25,1.0,bar
+FSR June 2026,personal,Housing loans,All SCBs,Sep-25,0.9,bar
+FSR June 2026,personal,Housing loans,All SCBs,Mar-26,0.8,label
+FSR June 2026,personal,Credit card receivables,PSBs,Sep-24,12.7,bar
+FSR June 2026,personal,Credit card receivables,PSBs,Mar-25,14.3,bar
+FSR June 2026,personal,Credit card receivables,PSBs,Sep-25,15.2,bar
+FSR June 2026,personal,Credit card receivables,PSBs,Mar-26,13.5,label
+FSR June 2026,personal,Credit card receivables,PVBs,Sep-24,2.1,bar
+FSR June 2026,personal,Credit card receivables,PVBs,Mar-25,2.0,bar
+FSR June 2026,personal,Credit card receivables,PVBs,Sep-25,1.9,bar
+FSR June 2026,personal,Credit card receivables,PVBs,Mar-26,1.7,label
+FSR June 2026,personal,Credit card receivables,FBs,Sep-24,2.2,bar
+FSR June 2026,personal,Credit card receivables,FBs,Mar-25,2.0,bar
+FSR June 2026,personal,Credit card receivables,FBs,Sep-25,2.1,bar
+FSR June 2026,personal,Credit card receivables,FBs,Mar-26,1.8,label
+FSR June 2026,personal,Credit card receivables,All SCBs,Sep-24,2.3,bar
+FSR June 2026,personal,Credit card receivables,All SCBs,Mar-25,2.3,bar
+FSR June 2026,personal,Credit card receivables,All SCBs,Sep-25,2.2,bar
+FSR June 2026,personal,Credit card receivables,All SCBs,Mar-26,1.9,label
+FSR June 2026,personal,Vehicle/auto loans,PSBs,Sep-24,1.0,bar
+FSR June 2026,personal,Vehicle/auto loans,PSBs,Mar-25,0.9,bar
+FSR June 2026,personal,Vehicle/auto loans,PSBs,Sep-25,0.8,bar
+FSR June 2026,personal,Vehicle/auto loans,PSBs,Mar-26,0.7,label
+FSR June 2026,personal,Vehicle/auto loans,PVBs,Sep-24,1.7,bar
+FSR June 2026,personal,Vehicle/auto loans,PVBs,Mar-25,2.1,bar
+FSR June 2026,personal,Vehicle/auto loans,PVBs,Sep-25,2.3,bar
+FSR June 2026,personal,Vehicle/auto loans,PVBs,Mar-26,2.1,label
+FSR June 2026,personal,Vehicle/auto loans,All SCBs,Sep-24,1.4,bar
+FSR June 2026,personal,Vehicle/auto loans,All SCBs,Mar-25,1.5,bar
+FSR June 2026,personal,Vehicle/auto loans,All SCBs,Sep-25,1.6,bar
+FSR June 2026,personal,Vehicle/auto loans,All SCBs,Mar-26,1.4,label
+FSR June 2026,personal,Education loans,PSBs,Sep-24,2.9,bar
+FSR June 2026,personal,Education loans,PSBs,Mar-25,2.0,bar
+FSR June 2026,personal,Education loans,PSBs,Sep-25,1.6,bar
+FSR June 2026,personal,Education loans,PSBs,Mar-26,1.2,label
+FSR June 2026,personal,Education loans,PVBs,Sep-24,1.6,bar
+FSR June 2026,personal,Education loans,PVBs,Mar-25,1.4,bar
+FSR June 2026,personal,Education loans,PVBs,Sep-25,0.8,bar
+FSR June 2026,personal,Education loans,PVBs,Mar-26,0.7,label
+FSR June 2026,personal,Education loans,All SCBs,Sep-24,2.7,bar
+FSR June 2026,personal,Education loans,All SCBs,Mar-25,1.9,bar
+FSR June 2026,personal,Education loans,All SCBs,Sep-25,1.4,bar
+FSR June 2026,personal,Education loans,All SCBs,Mar-26,1.1,label
+FSR June 2026,personal,Other personal loans,PSBs,Sep-24,1.0,bar
+FSR June 2026,personal,Other personal loans,PSBs,Mar-25,0.9,bar
+FSR June 2026,personal,Other personal loans,PSBs,Sep-25,0.9,bar
+FSR June 2026,personal,Other personal loans,PSBs,Mar-26,0.7,label
+FSR June 2026,personal,Other personal loans,PVBs,Sep-24,1.3,bar
+FSR June 2026,personal,Other personal loans,PVBs,Mar-25,1.3,bar
+FSR June 2026,personal,Other personal loans,PVBs,Sep-25,1.2,bar
+FSR June 2026,personal,Other personal loans,PVBs,Mar-26,1.1,label
+FSR June 2026,personal,Other personal loans,FBs,Sep-24,2.2,bar
+FSR June 2026,personal,Other personal loans,FBs,Mar-25,2.2,bar
+FSR June 2026,personal,Other personal loans,FBs,Sep-25,1.9,bar
+FSR June 2026,personal,Other personal loans,FBs,Mar-26,1.3,label
+FSR June 2026,personal,Other personal loans,All SCBs,Sep-24,1.2,bar
+FSR June 2026,personal,Other personal loans,All SCBs,Mar-25,1.2,bar
+FSR June 2026,personal,Other personal loans,All SCBs,Sep-25,1.1,bar
+FSR June 2026,personal,Other personal loans,All SCBs,Mar-26,1.0,label
+FSR June 2026,industry,Mining and quarrying,All SCBs,Sep-24,2.0,bar
+FSR June 2026,industry,Mining and quarrying,All SCBs,Mar-25,1.8,bar
+FSR June 2026,industry,Mining and quarrying,All SCBs,Sep-25,1.7,bar
+FSR June 2026,industry,Mining and quarrying,All SCBs,Mar-26,1.8,label
+FSR June 2026,industry,Food processing,All SCBs,Sep-24,5.5,bar
+FSR June 2026,industry,Food processing,All SCBs,Mar-25,4.2,bar
+FSR June 2026,industry,Food processing,All SCBs,Sep-25,4.4,bar
+FSR June 2026,industry,Food processing,All SCBs,Mar-26,2.9,label
+FSR June 2026,industry,Textiles,All SCBs,Sep-24,4.5,bar
+FSR June 2026,industry,Textiles,All SCBs,Mar-25,3.6,bar
+FSR June 2026,industry,Textiles,All SCBs,Sep-25,3.5,bar
+FSR June 2026,industry,Textiles,All SCBs,Mar-26,3.1,label
+FSR June 2026,industry,Paper and paper products,All SCBs,Sep-24,3.5,bar
+FSR June 2026,industry,Paper and paper products,All SCBs,Mar-25,3.5,bar
+FSR June 2026,industry,Paper and paper products,All SCBs,Sep-25,3.3,bar
+FSR June 2026,industry,Paper and paper products,All SCBs,Mar-26,2.9,label
+FSR June 2026,industry,"Petroleum, coal products and nuclear fuels",All SCBs,Sep-24,1.3,bar
+FSR June 2026,industry,"Petroleum, coal products and nuclear fuels",All SCBs,Mar-25,1.3,bar
+FSR June 2026,industry,"Petroleum, coal products and nuclear fuels",All SCBs,Sep-25,1.1,bar
+FSR June 2026,industry,"Petroleum, coal products and nuclear fuels",All SCBs,Mar-26,1.1,label
+FSR June 2026,industry,Chemicals and chemical products,All SCBs,Sep-24,1.3,bar
+FSR June 2026,industry,Chemicals and chemical products,All SCBs,Mar-25,1.1,bar
+FSR June 2026,industry,Chemicals and chemical products,All SCBs,Sep-25,0.9,bar
+FSR June 2026,industry,Chemicals and chemical products,All SCBs,Mar-26,0.7,label
+FSR June 2026,industry,"Rubber, plastic and their products",All SCBs,Sep-24,2.5,bar
+FSR June 2026,industry,"Rubber, plastic and their products",All SCBs,Mar-25,2.1,bar
+FSR June 2026,industry,"Rubber, plastic and their products",All SCBs,Sep-25,1.9,bar
+FSR June 2026,industry,"Rubber, plastic and their products",All SCBs,Mar-26,1.7,label
+FSR June 2026,industry,Cement and cement products,All SCBs,Sep-24,3.6,bar
+FSR June 2026,industry,Cement and cement products,All SCBs,Mar-25,2.1,bar
+FSR June 2026,industry,Cement and cement products,All SCBs,Sep-25,1.7,bar
+FSR June 2026,industry,Cement and cement products,All SCBs,Mar-26,1.6,label
+FSR June 2026,industry,Basic metal and metal products,All SCBs,Sep-24,1.4,bar
+FSR June 2026,industry,Basic metal and metal products,All SCBs,Mar-25,1.2,bar
+FSR June 2026,industry,Basic metal and metal products,All SCBs,Sep-25,1.0,bar
+FSR June 2026,industry,Basic metal and metal products,All SCBs,Mar-26,1.0,label
+FSR June 2026,industry,Engineering,All SCBs,Sep-24,3.8,bar
+FSR June 2026,industry,Engineering,All SCBs,Mar-25,3.0,bar
+FSR June 2026,industry,Engineering,All SCBs,Sep-25,2.4,bar
+FSR June 2026,industry,Engineering,All SCBs,Mar-26,2.0,label
+FSR June 2026,industry,"Vehicles, parts and transport equipment",All SCBs,Sep-24,1.2,bar
+FSR June 2026,industry,"Vehicles, parts and transport equipment",All SCBs,Mar-25,1.1,bar
+FSR June 2026,industry,"Vehicles, parts and transport equipment",All SCBs,Sep-25,0.9,bar
+FSR June 2026,industry,"Vehicles, parts and transport equipment",All SCBs,Mar-26,0.6,label
+FSR June 2026,industry,Gems and jewellery,All SCBs,Sep-24,5.1,bar
+FSR June 2026,industry,Gems and jewellery,All SCBs,Mar-25,4.3,bar
+FSR June 2026,industry,Gems and jewellery,All SCBs,Sep-25,2.8,bar
+FSR June 2026,industry,Gems and jewellery,All SCBs,Mar-26,1.8,label
+FSR June 2026,industry,Construction,All SCBs,Sep-24,5.6,bar
+FSR June 2026,industry,Construction,All SCBs,Mar-25,3.1,bar
+FSR June 2026,industry,Construction,All SCBs,Sep-25,3.0,bar
+FSR June 2026,industry,Construction,All SCBs,Mar-26,2.4,label
+FSR June 2026,industry,Infrastructure,All SCBs,Sep-24,2.8,bar
+FSR June 2026,industry,Infrastructure,All SCBs,Mar-25,2.0,bar
+FSR June 2026,industry,Infrastructure,All SCBs,Sep-25,1.5,bar
+FSR June 2026,industry,Infrastructure,All SCBs,Mar-26,1.2,label
+FSR June 2026,sector_share,Agriculture,All SCBs,Mar-26,37.2,label
+FSR June 2026,sector_share,Industry,All SCBs,Mar-26,19.2,label
+FSR June 2026,sector_share,Services,All SCBs,Mar-26,25.1,label
+FSR June 2026,sector_share,Personal loans,All SCBs,Mar-26,17.8,label
+FSR December 2025,sector,Agriculture,All SCBs,Mar-24,6.1,bar
+FSR December 2025,sector,Agriculture,All SCBs,Sep-24,6.2,bar
+FSR December 2025,sector,Agriculture,All SCBs,Mar-25,6.1,bar
+FSR December 2025,sector,Agriculture,All SCBs,Sep-25,6.0,label
+FSR December 2025,sector,Industry,All SCBs,Mar-24,3.3,bar
+FSR December 2025,sector,Industry,All SCBs,Sep-24,2.9,bar
+FSR December 2025,sector,Industry,All SCBs,Mar-25,2.3,bar
+FSR December 2025,sector,Industry,All SCBs,Sep-25,1.9,label
+FSR December 2025,sector,Services,All SCBs,Mar-24,2.7,bar
+FSR December 2025,sector,Services,All SCBs,Sep-24,2.4,bar
+FSR December 2025,sector,Services,All SCBs,Mar-25,2.0,bar
+FSR December 2025,sector,Services,All SCBs,Sep-25,1.8,label
+FSR December 2025,sector,Personal loans,All SCBs,Mar-24,1.2,bar
+FSR December 2025,sector,Personal loans,All SCBs,Sep-24,1.2,bar
+FSR December 2025,sector,Personal loans,All SCBs,Mar-25,1.1,bar
+FSR December 2025,sector,Personal loans,All SCBs,Sep-25,1.1,label
+FSR December 2025,personal,Housing loans,PSBs,Mar-24,1.2,bar
+FSR December 2025,personal,Housing loans,PSBs,Sep-24,1.1,bar
+FSR December 2025,personal,Housing loans,PSBs,Mar-25,1.0,bar
+FSR December 2025,personal,Housing loans,PSBs,Sep-25,0.9,label
+FSR December 2025,personal,Housing loans,PVBs,Mar-24,0.8,bar
+FSR December 2025,personal,Housing loans,PVBs,Sep-24,0.9,bar
+FSR December 2025,personal,Housing loans,PVBs,Mar-25,0.9,bar
+FSR December 2025,personal,Housing loans,PVBs,Sep-25,0.9,label
+FSR December 2025,personal,Housing loans,FBs,Mar-24,1.6,bar
+FSR December 2025,personal,Housing loans,FBs,Sep-24,1.3,bar
+FSR December 2025,personal,Housing loans,FBs,Mar-25,0.9,bar
+FSR December 2025,personal,Housing loans,FBs,Sep-25,1.2,label
+FSR December 2025,personal,Housing loans,All SCBs,Mar-24,1.0,bar
+FSR December 2025,personal,Housing loans,All SCBs,Sep-24,1.0,bar
+FSR December 2025,personal,Housing loans,All SCBs,Mar-25,1.0,bar
+FSR December 2025,personal,Housing loans,All SCBs,Sep-25,0.9,label
+FSR December 2025,personal,Credit card receivables,PSBs,Mar-24,11.2,bar
+FSR December 2025,personal,Credit card receivables,PSBs,Sep-24,12.7,bar
+FSR December 2025,personal,Credit card receivables,PSBs,Mar-25,14.3,bar
+FSR December 2025,personal,Credit card receivables,PSBs,Sep-25,15.2,label
+FSR December 2025,personal,Credit card receivables,PVBs,Mar-24,1.7,bar
+FSR December 2025,personal,Credit card receivables,PVBs,Sep-24,2.1,bar
+FSR December 2025,personal,Credit card receivables,PVBs,Mar-25,2.0,bar
+FSR December 2025,personal,Credit card receivables,PVBs,Sep-25,1.9,label
+FSR December 2025,personal,Credit card receivables,FBs,Mar-24,2.0,bar
+FSR December 2025,personal,Credit card receivables,FBs,Sep-24,2.2,bar
+FSR December 2025,personal,Credit card receivables,FBs,Mar-25,2.0,bar
+FSR December 2025,personal,Credit card receivables,FBs,Sep-25,2.1,label
+FSR December 2025,personal,Credit card receivables,All SCBs,Mar-24,1.8,bar
+FSR December 2025,personal,Credit card receivables,All SCBs,Sep-24,2.2,bar
+FSR December 2025,personal,Credit card receivables,All SCBs,Mar-25,2.3,bar
+FSR December 2025,personal,Credit card receivables,All SCBs,Sep-25,2.2,label
+FSR December 2025,personal,Vehicle/auto loans,PSBs,Mar-24,1.1,bar
+FSR December 2025,personal,Vehicle/auto loans,PSBs,Sep-24,1.0,bar
+FSR December 2025,personal,Vehicle/auto loans,PSBs,Mar-25,0.9,bar
+FSR December 2025,personal,Vehicle/auto loans,PSBs,Sep-25,0.8,label
+FSR December 2025,personal,Vehicle/auto loans,PVBs,Mar-24,1.5,bar
+FSR December 2025,personal,Vehicle/auto loans,PVBs,Sep-24,1.7,bar
+FSR December 2025,personal,Vehicle/auto loans,PVBs,Mar-25,2.1,bar
+FSR December 2025,personal,Vehicle/auto loans,PVBs,Sep-25,2.3,label
+FSR December 2025,personal,Vehicle/auto loans,All SCBs,Mar-24,1.3,bar
+FSR December 2025,personal,Vehicle/auto loans,All SCBs,Sep-24,1.4,bar
+FSR December 2025,personal,Vehicle/auto loans,All SCBs,Mar-25,1.5,bar
+FSR December 2025,personal,Vehicle/auto loans,All SCBs,Sep-25,1.6,label
+FSR December 2025,personal,Education loans,PSBs,Mar-24,3.9,bar
+FSR December 2025,personal,Education loans,PSBs,Sep-24,2.9,bar
+FSR December 2025,personal,Education loans,PSBs,Mar-25,2.0,bar
+FSR December 2025,personal,Education loans,PSBs,Sep-25,1.6,label
+FSR December 2025,personal,Education loans,PVBs,Mar-24,2.0,bar
+FSR December 2025,personal,Education loans,PVBs,Sep-24,1.6,bar
+FSR December 2025,personal,Education loans,PVBs,Mar-25,1.4,bar
+FSR December 2025,personal,Education loans,PVBs,Sep-25,0.8,label
+FSR December 2025,personal,Education loans,All SCBs,Mar-24,3.6,bar
+FSR December 2025,personal,Education loans,All SCBs,Sep-24,2.7,bar
+FSR December 2025,personal,Education loans,All SCBs,Mar-25,1.9,bar
+FSR December 2025,personal,Education loans,All SCBs,Sep-25,1.4,label
+FSR December 2025,personal,Other personal loans,PSBs,Mar-24,1.0,bar
+FSR December 2025,personal,Other personal loans,PSBs,Sep-24,1.0,bar
+FSR December 2025,personal,Other personal loans,PSBs,Mar-25,0.9,bar
+FSR December 2025,personal,Other personal loans,PSBs,Sep-25,0.9,label
+FSR December 2025,personal,Other personal loans,PVBs,Mar-24,1.2,bar
+FSR December 2025,personal,Other personal loans,PVBs,Sep-24,1.3,bar
+FSR December 2025,personal,Other personal loans,PVBs,Mar-25,1.3,bar
+FSR December 2025,personal,Other personal loans,PVBs,Sep-25,1.2,label
+FSR December 2025,personal,Other personal loans,FBs,Mar-24,0.0,bar
+FSR December 2025,personal,Other personal loans,FBs,Sep-24,0.0,bar
+FSR December 2025,personal,Other personal loans,FBs,Mar-25,0.0,bar
+FSR December 2025,personal,Other personal loans,FBs,Sep-25,0.0,label
+FSR December 2025,personal,Other personal loans,All SCBs,Mar-24,1.1,bar
+FSR December 2025,personal,Other personal loans,All SCBs,Sep-24,1.2,bar
+FSR December 2025,personal,Other personal loans,All SCBs,Mar-25,1.2,bar
+FSR December 2025,personal,Other personal loans,All SCBs,Sep-25,1.1,label
+FSR December 2025,sector_share,Agriculture,All SCBs,Sep-25,36.3,label
+FSR December 2025,sector_share,Industry,All SCBs,Sep-25,20.1,label
+FSR December 2025,sector_share,Services,All SCBs,Sep-25,25.1,label
+FSR December 2025,sector_share,Personal loans,All SCBs,Sep-25,17.7,label

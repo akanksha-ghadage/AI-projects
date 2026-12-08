@@ -165,6 +165,33 @@ with tab_npa:
     with st.expander("Table view"):
         st.dataframe(npa, hide_index=True, width='stretch')
 
+    fsr = q("SELECT * FROM fact_npa_fsr ORDER BY half_year_end")
+    if len(fsr):
+        broad = fsr[(fsr["breakdown"] == "Broad sector") & (fsr["bank_group"] == "All SCBs")]
+        last = broad["half_year_end"].max()
+        latest = broad[broad["half_year_end"] == last].set_index("category")
+        st.subheader(f"By sector, farm loans go bad most: {latest.loc['Agriculture', 'gnpa_ratio_pct']:.1f}% "
+                     f"in {pd.Timestamp(last):%B %Y}, and {latest.loc['Agriculture', 'share_of_gnpa_pct']:.0f}% of all bad loans")
+        st.altair_chart(charts.fsr_sector_trend(broad), width='stretch')
+        st.caption("All scheduled commercial banks, half-yearly. Filled points are values RBI printed; hollow points were "
+                   "read from the bar heights in the same charts (within about 0.1 pp). Source: RBI Financial Stability "
+                   "Report, June 2026 and December 2025, Chart 2.3.")
+        left, right = st.columns(2)
+        with left:
+            ind = fsr[(fsr["breakdown"] == "Industry sub-sector") & (fsr["half_year_end"] == last)]
+            st.markdown(f"**Industry sub-sectors, {pd.Timestamp(last):%B %Y}**")
+            st.altair_chart(charts.ranked_bars(ind, "gnpa_ratio_pct", "category", "Gross NPA ratio, %", fmt=".1f"),
+                            width='stretch')
+        with right:
+            pl = fsr[(fsr["breakdown"] == "Personal loan type") & (fsr["half_year_end"] == last)]
+            st.markdown(f"**Personal loans by type and bank group, {pd.Timestamp(last):%B %Y}** (gross NPA ratio, %)")
+            wide = pl.pivot_table(index="category", columns="bank_group", values="gnpa_ratio_pct")
+            wide = wide[[c for c in ["All SCBs", "PSBs", "PVBs", "FBs"] if c in wide]].sort_values("All SCBs", ascending=False)
+            st.dataframe(wide.round(1), width='stretch')
+            st.caption("PSBs public sector, PVBs private sector, FBs foreign banks. A blank means RBI shows no bar.")
+        with st.expander("All FSR values with where each came from"):
+            st.dataframe(fsr, hide_index=True, width='stretch')
+
 with tab_ask:
     st.subheader("Ask a question about the data")
     st.write("The assistant writes one SQL query, a guard checks it (one SELECT, approved tables only), "

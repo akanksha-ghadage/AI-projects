@@ -66,21 +66,26 @@
   },
   {
    "id": "F7",
-   "topic": "quality",
-   "text": "Credit data checks: 14 of 17 passed, 3 warnings, 0 failures."
+   "topic": "npa",
+   "text": "Gross NPA ratio by sector at end-March 2026 (RBI Financial Stability Report): Agriculture 5.1%, Industry 1.6%, Services 1.5%, Personal loans 1.0%."
   },
   {
    "id": "F8",
-   "topic": "rupee",
-   "text": "Rupee in the week to 01 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.05 (-0.81%), EUR Rs 100.22 (-1.78%), GBP Rs 120.12 (-1.37%), JPY Rs 0.58 per yen (-1.40%)."
+   "topic": "quality",
+   "text": "Credit data checks: 17 of 21 passed, 4 warnings, 0 failures."
   },
   {
    "id": "F9",
    "topic": "rupee",
-   "text": "Rupee watch flagged no unusual daily moves in the week to 01 Dec 2026."
+   "text": "Rupee in the week to 01 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.05 (-0.81%), EUR Rs 100.22 (-1.78%), GBP Rs 120.12 (-1.37%), JPY Rs 0.58 per yen (-1.40%)."
   },
   {
    "id": "F10",
+   "topic": "rupee",
+   "text": "Rupee watch flagged no unusual daily moves in the week to 01 Dec 2026."
+  },
+  {
+   "id": "F11",
    "topic": "quality",
    "text": "The rate feed is behind: latest rate is 01 Dec 2026, 5 business days before 2026-12-08."
   }

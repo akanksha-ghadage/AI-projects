@@ -141,4 +141,32 @@ def run_checks(con, today: date | None = None) -> list[tuple[str, str, str, str]
     add("N04", "Two RBI NPA tables agree on total gross NPA for March 2025 (within 1%)", abs(diff) < 1.0,
         f"Handbook Rs {rec[0]:,} crore vs Trend and Progress Rs {rec[1]:,} crore ({diff:.1f}%). "
         "The second table covers domestic operations only, so it is lower", warn=True)
+
+    # FSR sector NPAs: the newest report's bar readings against values printed in the older one.
+    pairs = con.execute("""
+        SELECT n.category, n.bank_group, n.period, n.gnpa_ratio_pct, o.gnpa_ratio_pct, o.source
+        FROM stg_fsr_readings n JOIN stg_fsr_readings o
+          ON n.panel = o.panel AND n.category = o.category AND n.bank_group = o.bank_group AND n.period = o.period
+        WHERE n.report = 'FSR June 2026' AND o.report = 'FSR December 2025' AND n.panel <> 'sector_share'""").fetchall()
+    off = [p for p in pairs if abs(p[3] - p[4]) > 0.15]
+    detail = f"{len(pairs) - len(off)} of {len(pairs)} overlapping values agree within 0.15 pp"
+    if off:
+        detail += "; differ: " + "; ".join(f"{p[0]} ({p[1]}, {p[2]}) {p[4]} then {p[3]}" for p in off[:3])
+    add("S01", "Two FSR reports agree on the half-years they share (within 0.15 pp)", not off, detail, warn=True)
+
+    bad = _one(con, "SELECT COUNT(*) FROM fact_npa_fsr WHERE gnpa_ratio_pct < 0 OR gnpa_ratio_pct > 30")[0]
+    add("S02", "FSR GNPA ratios are between 0% and 30%", bad == 0, f"{bad} rows outside")
+
+    sh = con.execute("""SELECT half_year, SUM(share_of_gnpa_pct) FROM fact_npa_fsr
+                        WHERE share_of_gnpa_pct IS NOT NULL GROUP BY 1""").fetchall()
+    worst = max(abs(100 - t) for _, t in sh)
+    add("S03", "Sector shares of gross NPAs add up to about 100% (within 1 pp)", worst <= 1.0,
+        "; ".join(f"{h}: {t:.1f}%" for h, t in sorted(sh)))
+
+    agri = con.execute("""SELECT gnpa_ratio_pct FROM fact_npa_fsr WHERE breakdown = 'Broad sector'
+                          AND bank_group = 'All SCBs' AND half_year = 'Mar-25' ORDER BY category""").fetchall()
+    allv = _one(con, "SELECT gnpa_ratio_pct FROM fact_npa_bank_group WHERE bank_group = 'Scheduled Commercial Banks' AND year_end_march = 2025")[0]
+    lo, hi = min(a[0] for a in agri), max(a[0] for a in agri)
+    add("S04", "Handbook all-bank GNPA ratio for March 2025 sits between the FSR sector ratios", lo <= allv <= hi,
+        f"Handbook {allv}% vs FSR sectors {lo}% to {hi}%")
     return out

@@ -315,3 +315,28 @@ def test_weekly_brief_falls_back_to_facts_without_ai(db):
     assert b.written_by == "template" and len(b.bullets) >= 3
     assert all(x["text"] in {f["text"] for f in fl} for x in b.bullets)
     assert "## Facts" in to_markdown(b)
+
+
+def test_fsr_sector_npas_match_printed_chart_values(db):
+    rows = run_query(db, """SELECT category, bank_group, gnpa_ratio_pct, value_source FROM fact_npa_fsr
+                            WHERE half_year = 'Mar-26' AND category IN ('Agriculture', 'Credit card receivables')
+                            ORDER BY 1, 2""")["rows"]
+    got = {(r[0], r[1]): (r[2], r[3]) for r in rows}
+    # FSR June 2026, Chart 2.3: agriculture 5.1%; credit cards at public sector banks 13.5%.
+    assert got[("Agriculture", "All SCBs")] == (5.1, "printed")
+    assert got[("Credit card receivables", "PSBs")] == (13.5, "printed")
+    n = run_query(db, "SELECT COUNT(DISTINCT half_year) FROM fact_npa_fsr WHERE breakdown = 'Broad sector'")["rows"][0][0]
+    assert n == 5  # Mar-24 to Mar-26
+
+
+def test_fsr_prefers_printed_value_unless_rbi_revised_it():
+    from src.build import choose_fsr
+
+    def row(report, value, source):
+        return dict(report=report, panel="sector", category="Industry", bank_group="All SCBs", period="Sep-25",
+                    gnpa_ratio_pct=value, source=source)
+
+    close = choose_fsr([row("FSR June 2026", 1.95, "bar"), row("FSR December 2025", 1.9, "label")])
+    assert close[0][5:7] == (1.9, "printed")
+    revised = choose_fsr([row("FSR June 2026", 1.9, "bar"), row("FSR December 2025", 0.0, "label")])
+    assert revised[0][5:7] == (1.9, "read from chart bar")

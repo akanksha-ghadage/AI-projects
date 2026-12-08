@@ -27,7 +27,7 @@ ALLOWED_FUNCTIONS = {
     "CORR", "FIRST", "LAST", "ANY_VALUE", "LIST", "STRING_AGG", "GROUP_CONCAT",
 }
 ALLOWED_RELATIONS = {
-    "fact_credit_monthly", "dim_sector", "fact_npa_bank_group", "fact_npa_sector_mix",
+    "fact_credit_monthly", "dim_sector", "fact_npa_bank_group", "fact_npa_sector_mix", "fact_npa_fsr",
     "v_credit_latest", "v_segment_share", "metric_definitions", "dq_results",
 }
 BLOCKED_NODES = {

@@ -63,6 +63,16 @@ fact_npa_sector_mix  -- gross NPAs by borrower type, end-March 2024 and 2025
   priority_sector_gnpa_cr, priority_pct, agriculture_gnpa_cr, agriculture_pct, mse_gnpa_cr, mse_pct,
   other_priority_gnpa_cr, other_priority_pct, non_priority_gnpa_cr, non_priority_pct
   (pct columns are % of that group's total gross NPAs)
+fact_npa_fsr  -- gross NPA ratio by sector, half-yearly, March 2024 to March 2026 (RBI Financial Stability Report)
+  half_year_end DATE (2026-03-31 or 2025-09-30 ...), half_year VARCHAR like 'Mar-26', 'Sep-25'
+  breakdown VARCHAR: 'Broad sector', 'Industry sub-sector', 'Personal loan type'
+  category VARCHAR: broad sectors 'Agriculture', 'Industry', 'Services', 'Personal loans';
+    industry sub-sectors e.g. 'Textiles', 'Infrastructure', 'Construction', 'Basic metal and metal products';
+    personal loan types 'Housing loans', 'Credit card receivables', 'Vehicle/auto loans', 'Education loans',
+    'Other personal loans'
+  bank_group VARCHAR: 'All SCBs', 'PSBs', 'PVBs', 'FBs' (bank groups only for personal loan types)
+  gnpa_ratio_pct DOUBLE (%), share_of_gnpa_pct DOUBLE (broad sectors' % share of all gross NPAs; Sep-25 and Mar-26 only)
+  value_source VARCHAR ('printed' or 'read from chart bar'), report VARCHAR
 metric_definitions(metric, definition, formula)
 dq_results(check_id, description, status, detail)
 """.strip()
