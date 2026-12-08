@@ -16,11 +16,38 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.assistant import PROMPT_VERSION, Gemini, ask
+from src.assistant import PROMPT_VERSION, Gemini, Groq, ask
 from src.sql_guard import run_query
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTIONS = ROOT / "eval" / "questions.json"
+RUNS = ROOT / "eval" / "runs"  # committed runs, one JSON per model and prompt version
+
+
+def run_filename(rep: dict) -> str:
+    return f"{rep['run_at_utc'][:10]}_{rep['prompt_version']}_{rep['model'].replace('/', '-')}.json"
+
+
+def mean_latency(rep: dict) -> float | None:
+    lat = sorted(x["latency_s"] for x in rep["items"])
+    return round(lat[len(lat) // 2], 2) if lat else None
+
+
+def comparison(reports: list[dict]) -> list[dict]:
+    """One row per (model, prompt version), latest run wins. Median latency, since a single
+    rate-limit wait would distort a mean."""
+    latest = {}
+    for r in sorted(reports, key=lambda r: r["run_at_utc"]):
+        latest[(r["model"], r["prompt_version"])] = r
+    rows = []
+    for (model, pv), r in sorted(latest.items(), key=lambda kv: (kv[0][1], -kv[1]["score"])):
+        rows.append({"provider": r.get("provider") or ("Gemini" if "gemini" in model else "Groq"),
+                     "model": model, "prompt": pv, "score": f"{r['score']}/{r['total']}",
+                     "answerable": f"{r['answerable_correct']}/{r['answerable_total']}",
+                     "refusals": f"{r['refusals_correct']}/{r['refusals_total']}",
+                     "median_latency_s": mean_latency(r),
+                     "complete": r.get("complete", True), "run_utc": r["run_at_utc"]})
+    return rows
 
 
 def _norm_cell(v):
@@ -85,7 +112,7 @@ def score_one(q, answer, database):
 
 
 def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
-        max_quota_waits: int = 3) -> dict:
+        max_quota_waits: int = 3, prompt_version: str = PROMPT_VERSION) -> dict:
     """Ask every question once. When Gemini's per-minute quota runs out, wait as long as Google
     says and ask again; when the daily quota runs out, stop and mark the run incomplete
     instead of scoring the unasked questions as failures."""
@@ -93,7 +120,7 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
     items, stopped = [], None
     for i, q in enumerate(questions):
         for attempt in range(max_quota_waits + 1):
-            ans = ask(q["question"], llm, database)
+            ans = ask(q["question"], llm, database, prompt_version)
             if ans.quota is None:
                 break
             if ans.quota.per_day or attempt == max_quota_waits:
@@ -101,7 +128,7 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
                 break
             wait = min(max(ans.quota.retry_s, 5.0) + 2, 70.0)
             if notice:
-                notice(f"Gemini's per-minute limit reached at question {i + 1}. Waiting {wait:.0f} s.")
+                notice(f"{getattr(llm, 'provider', 'The model')}'s per-minute limit reached at question {i + 1}. Waiting {wait:.0f} s.")
             time.sleep(wait)
         if stopped:
             break
@@ -118,8 +145,9 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
     refusals = [x for x in items if questions[x["id"] - 1].get("expect_refusal")]
     return {
         "run_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+        "provider": getattr(llm, "provider", None),
         "model": llm.model,
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": prompt_version,
         "complete": stopped is None,
         "stopped_because": stopped,
         "score": sum(x["passed"] for x in items),
@@ -137,8 +165,13 @@ if __name__ == "__main__":
     from src.build import build
 
     db = build(ROOT / "data" / "credit_pulse.duckdb")
-    llm = Gemini(os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL"))
-    report = run(db, llm, notice=print, progress=lambda i, n, it: print(f"{i}/{n} {'PASS' if it['passed'] else 'FAIL'} {it['question']}"))
-    out = ROOT / "eval" / "results.json"
+    if os.environ.get("PROVIDER", "gemini").lower() == "groq":
+        llm = Groq(os.environ["GROQ_API_KEY"], os.environ.get("GROQ_MODEL"))
+    else:
+        llm = Gemini(os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL"))
+    pv = os.environ.get("PROMPT_VERSION", PROMPT_VERSION)
+    report = run(db, llm, notice=print, prompt_version=pv, progress=lambda i, n, it: print(f"{i}/{n} {'PASS' if it['passed'] else 'FAIL'} {it['question']}"))
+    RUNS.mkdir(exist_ok=True)
+    out = RUNS / run_filename(report)
     out.write_text(json.dumps(report, indent=2))
     print(f"Score {report['score']}/{report['total']} with {report['model']}, prompt {report['prompt_version']}")
