@@ -50,9 +50,16 @@ def providers():
 
 
 @st.cache_resource
-def database():
+def _database(version: str):
     folder = tempfile.mkdtemp(prefix="credit-pulse-")
     return build(Path(folder) / "credit_pulse.duckdb")
+
+
+def database():
+    """Rebuilt when the build code or raw data change, so a hot redeploy never serves an old schema."""
+    root = Path(__file__).resolve().parents[1]
+    files = [root / "src" / "build.py", root / "src" / "dq.py", *sorted((root / "data" / "raw").rglob("*.csv"))]
+    return _database("|".join(f"{f.name}:{f.stat().st_mtime_ns}:{f.stat().st_size}" for f in files))
 
 
 @st.cache_data
