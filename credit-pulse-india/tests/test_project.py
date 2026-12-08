@@ -68,3 +68,40 @@ def test_scorer_rejects_wrong_answer(db):
 
 def test_parse_reply_handles_fenced_json():
     assert parse_reply('```json\n{"action": "refuse", "reason": "no"}\n```')["action"] == "refuse"
+
+
+def test_quota_info_reads_google_429_body():
+    from src.assistant import _quota_info
+
+    body = json.dumps({"error": {"code": 429, "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "41s"}]}}).encode()
+    assert _quota_info(body) == (41.0, True)
+    assert _quota_info(b"not json") == (60.0, False)
+
+
+def test_eval_waits_on_minute_quota_and_stops_on_daily_quota(db, monkeypatch):
+    import src.evaluate as ev
+    from src.assistant import QuotaError
+
+    monkeypatch.setattr(ev.time, "sleep", lambda s: None)
+
+    class Flaky(GoldModel):
+        def __init__(self, fail_at):
+            super().__init__()
+            self.calls, self.fail_at = 0, fail_at
+
+        def generate(self, prompt):
+            self.calls += 1
+            kind = self.fail_at.get(self.calls)
+            if kind:
+                raise QuotaError("quota", retry_s=1, per_day=kind == "day")
+            return super().generate(prompt)
+
+    notes = []
+    rep = ev.run(db, Flaky({2: "minute"}), pause_s=0, notice=notes.append)
+    assert rep["complete"] and rep["score"] == 30 and len(notes) == 1
+
+    rep = ev.run(db, Flaky({4: "day"}), pause_s=0)
+    assert not rep["complete"] and rep["asked"] == 3 and rep["score"] == 3

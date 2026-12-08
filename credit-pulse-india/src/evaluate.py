@@ -69,6 +69,8 @@ def results_match(gold, got, ordered=False) -> bool:
 
 
 def score_one(q, answer, database):
+    if answer.action == "error" and answer.error:
+        return False, answer.error
     if q.get("expect_refusal"):
         ok = answer.action == "refuse"
         return ok, "refused" if ok else f"answered instead of refusing ({answer.action})"
@@ -82,11 +84,27 @@ def score_one(q, answer, database):
     return ok, "match" if ok else "different result"
 
 
-def run(database: Path, llm, pause_s: float = 2.0, progress=None) -> dict:
+def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
+        max_quota_waits: int = 3) -> dict:
+    """Ask every question once. When Gemini's per-minute quota runs out, wait as long as Google
+    says and ask again; when the daily quota runs out, stop and mark the run incomplete
+    instead of scoring the unasked questions as failures."""
     questions = json.loads(QUESTIONS.read_text())
-    items = []
+    items, stopped = [], None
     for i, q in enumerate(questions):
-        ans = ask(q["question"], llm, database)
+        for attempt in range(max_quota_waits + 1):
+            ans = ask(q["question"], llm, database)
+            if ans.quota is None:
+                break
+            if ans.quota.per_day or attempt == max_quota_waits:
+                stopped = ans.error
+                break
+            wait = min(max(ans.quota.retry_s, 5.0) + 2, 70.0)
+            if notice:
+                notice(f"Gemini's per-minute limit reached at question {i + 1}. Waiting {wait:.0f} s.")
+            time.sleep(wait)
+        if stopped:
+            break
         ok, why = score_one(q, ans, database)
         items.append({
             "id": q["id"], "question": q["question"], "passed": ok, "why": why,
@@ -102,12 +120,15 @@ def run(database: Path, llm, pause_s: float = 2.0, progress=None) -> dict:
         "run_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
         "model": llm.model,
         "prompt_version": PROMPT_VERSION,
+        "complete": stopped is None,
+        "stopped_because": stopped,
         "score": sum(x["passed"] for x in items),
-        "total": len(items),
+        "total": len(questions),
+        "asked": len(items),
         "answerable_correct": sum(x["passed"] for x in answerable),
-        "answerable_total": len(answerable),
+        "answerable_total": sum(not q.get("expect_refusal") for q in questions),
         "refusals_correct": sum(x["passed"] for x in refusals),
-        "refusals_total": len(refusals),
+        "refusals_total": sum(bool(q.get("expect_refusal")) for q in questions),
         "items": items,
     }
 
@@ -117,7 +138,7 @@ if __name__ == "__main__":
 
     db = build(ROOT / "data" / "credit_pulse.duckdb")
     llm = Gemini(os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL"))
-    report = run(db, llm, progress=lambda i, n, it: print(f"{i}/{n} {'PASS' if it['passed'] else 'FAIL'} {it['question']}"))
+    report = run(db, llm, notice=print, progress=lambda i, n, it: print(f"{i}/{n} {'PASS' if it['passed'] else 'FAIL'} {it['question']}"))
     out = ROOT / "eval" / "results.json"
     out.write_text(json.dumps(report, indent=2))
     print(f"Score {report['score']}/{report['total']} with {report['model']}, prompt {report['prompt_version']}")
