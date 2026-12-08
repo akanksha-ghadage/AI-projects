@@ -142,6 +142,7 @@ def test_groq_client_sends_json_mode(monkeypatch):
     out = a.Groq("k").generate("prompt")
     assert parse_reply(out)["action"] == "refuse"
     assert sent["response_format"] == {"type": "json_object"} and sent["model"] == a.GROQ_DEFAULT_MODEL
+    a.Groq.working_model = None
 
 
 def _toy_index():
@@ -192,3 +193,43 @@ def test_rag_retrieval_finds_the_checked_page_for_every_question():
 
     scores = retrieval_eval(Index.load())
     assert scores["hit@5"] == "10/10" and scores["hit@1"] == "10/10"
+
+
+def test_groq_switches_model_when_default_is_retired(monkeypatch):
+    import io
+    from urllib.error import HTTPError
+
+    import src.assistant as a
+
+    monkeypatch.setattr(a.Groq, "working_model", None)
+    tried = []
+
+    def fake_send(self, payload):
+        tried.append(payload["model"])
+        if payload["model"] != "qwen/qwen3-32b":
+            raise HTTPError("u", 404, "not found", {}, io.BytesIO(b'{"error":{"code":"model_not_found"}}'))
+        return {"choices": [{"message": {"content": '{"action": "refuse", "reason": "no"}'}}]}
+
+    monkeypatch.setattr(a.Groq, "_send", fake_send)
+    monkeypatch.setattr(a.Groq, "_list_models", lambda self: ["whisper-large-v3", "qwen/qwen3-32b", "llama-guard-4-12b"])
+    g = a.Groq("k")
+    assert parse_reply(g.generate("p"))["action"] == "refuse"
+    assert g.model == "qwen/qwen3-32b" and a.Groq.working_model == "qwen/qwen3-32b"
+    assert a.rank_groq_models(["llama-3.1-8b-instant", "openai/gpt-oss-120b", "whisper-large-v3"]) == \
+        ["openai/gpt-oss-120b", "llama-3.1-8b-instant"]
+
+
+def test_eval_stops_on_repeated_api_error(db, monkeypatch):
+    import src.evaluate as ev
+    from src.assistant import AssistantError
+
+    monkeypatch.setattr(ev.time, "sleep", lambda s: None)
+
+    class Dead:
+        model = "gone"
+
+        def generate(self, prompt):
+            raise AssistantError("Groq returned HTTP 404. Try again in a minute.")
+
+    rep = ev.run(db, Dead(), pause_s=0)
+    assert not rep["complete"] and rep["asked"] == 2 and "HTTP 404" in rep["stopped_because"]
