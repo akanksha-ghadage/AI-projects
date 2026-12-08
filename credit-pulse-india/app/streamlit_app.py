@@ -232,7 +232,8 @@ with tab_eval:
     st.subheader("Known-answer test: 30 questions")
     st.write("24 questions have a checked answer from a hand-written SQL query; 6 must be refused (single banks, forecasts, "
              "data not in the tables, a prompt injection and investment advice). A question passes only if the result matches exactly.")
-    results_path = ROOT / "eval" / "results.json"
+    last_run = Path(tempfile.gettempdir()) / "credit_pulse_last_eval.json"
+    results_path = last_run if last_run.exists() else ROOT / "eval" / "results.json"
     if results_path.exists():
         rep = json.loads(results_path.read_text())
         a, b, c = st.columns(3)
@@ -241,6 +242,8 @@ with tab_eval:
         c.metric("Correct refusals", f"{rep['refusals_correct']}/{rep['refusals_total']}")
         st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']} · run {rep['run_at_utc']} UTC")
         st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
+        with st.expander("Full results as JSON"):
+            st.code(json.dumps(rep, indent=2), language="json")
     else:
         st.info("No saved run yet.")
     with st.expander("Run the test now (owner only)"):
@@ -251,6 +254,7 @@ with tab_eval:
             bar = st.progress(0.0)
             llm = Gemini(setting("GEMINI_API_KEY"), setting("GEMINI_MODEL") or None)
             rep = run(db, llm, progress=lambda i, n, it: bar.progress(i / n, text=f"{i}/{n}"))
+            last_run.write_text(json.dumps(rep, indent=2))
             st.metric("Score", f"{rep['score']}/{rep['total']}")
             st.caption(f"Model {rep['model']} · prompt {rep['prompt_version']}")
             st.dataframe(pd.DataFrame(rep["items"])[["id", "question", "passed", "why", "sql"]], hide_index=True, width='stretch')
