@@ -142,3 +142,46 @@ def test_groq_client_sends_json_mode(monkeypatch):
     out = a.Groq("k").generate("prompt")
     assert parse_reply(out)["action"] == "refuse"
     assert sent["response_format"] == {"type": "json_object"} and sent["model"] == a.GROQ_DEFAULT_MODEL
+
+
+def _toy_index():
+    from src.rag import Index
+
+    def c(doc, page, text):
+        return {"doc_id": doc, "title": doc, "issued": "2025-01-01", "url": f"https://x/{doc}.pdf",
+                "page": page, "text": text}
+
+    return Index([c("IRACP", 4, "A non-performing asset is a loan where interest or principal remains overdue for more than 90 days."),
+                  c("IRACP", 9, "Standard assets attract a general provision of 0.40 percent."),
+                  c("Gold", 3, "The loan to value ratio for gold loans up to Rs 2.5 lakh shall not exceed 85 percent.")])
+
+
+class _Reply:
+    model = "stub"
+
+    def __init__(self, obj):
+        self.obj = obj
+
+    def generate(self, prompt):
+        return json.dumps(self.obj)
+
+
+def test_rag_search_finds_the_right_page():
+    hits = _toy_index().search("when does a loan become non-performing overdue days")
+    assert (hits[0][1]["doc_id"], hits[0][1]["page"]) == ("IRACP", 4)
+
+
+def test_rag_keeps_only_valid_citations_and_skips_api_when_nothing_matches():
+    from src.rag import answer
+
+    idx = _toy_index()
+    ok = answer("loan to value gold loans", _Reply({"action": "answer", "answer": "Up to 85% [1]. [7]", "citations": [1, 7]}), idx, min_score=0)
+    assert ok.action == "answer" and [c["page"] for c in ok.citations] == [3]
+    uncited = answer("loan to value gold loans", _Reply({"action": "answer", "answer": "85%.", "citations": []}), idx, min_score=0)
+    assert uncited.action == "error"
+
+    class Boom:
+        def generate(self, prompt):
+            raise AssertionError("should not call the model")
+
+    assert answer("repo rate cricket score", Boom(), idx).action == "not_found"

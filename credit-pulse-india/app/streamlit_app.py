@@ -85,8 +85,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_overview, tab_drill, tab_npa, tab_ask, tab_quality, tab_defs, tab_eval = st.tabs(
-    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Ask the data", "Data quality", "Definitions", "AI accuracy test"]
+tab_overview, tab_drill, tab_npa, tab_ask, tab_rules, tab_quality, tab_defs, tab_eval = st.tabs(
+    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Ask the data", "Ask RBI rules", "Data quality", "Definitions",
+     "AI accuracy test"]
 )
 
 with tab_overview:
@@ -216,6 +217,80 @@ with tab_ask:
                     st.caption(ans.note)
                 st.code(ans.sql, language="sql")
             st.caption(f"Model {ans.model} · prompt {PROMPT_VERSION} · {ans.latency_s}s")
+
+RULE_EXAMPLES = [
+    "When does a loan become a non-performing asset?",
+    "What loan-to-value ratio applies to small gold loans?",
+    "Why did RBI raise risk weights on personal loans and bank lending to NBFCs?",
+    "Which bank's shares should I buy?",
+]
+
+
+@st.cache_resource
+def circular_index():
+    from src.rag import CHUNKS, Index
+
+    return Index.load() if CHUNKS.exists() else None
+
+
+with tab_rules:
+    from src.rag import answer as rag_answer, page_link
+
+    st.subheader("Ask about RBI rules, with the page each answer comes from")
+    st.write("Questions here are answered only from a small library of RBI circulars. A search picks the five most "
+             "relevant passages, the model answers from those alone and cites them, and every citation links to the "
+             "page in RBI's PDF. If the circulars don't cover it, the assistant says so.")
+    index = circular_index()
+    if index is None:
+        st.info("The circular library hasn't been built yet.")
+    else:
+        docs = sorted({(c["title"], c["issued"], c["url"]) for c in index.chunks}, key=lambda d: d[1])
+        with st.expander(f"Library: {len(docs)} RBI documents, {len(index.chunks)} passages"):
+            for title, issued, url in docs:
+                st.markdown(f"- [{title}]({url}) ({issued})")
+        available = providers()
+        rprovider = None
+        if not available:
+            st.warning("Answers are off because no API key is set.")
+        elif len(available) == 1:
+            rprovider = available[0]
+        else:
+            rprovider = st.radio("Model", available, horizontal=True, key="rag_model")
+        st.session_state.setdefault("rag_history", [])
+        cols = st.columns(len(RULE_EXAMPLES))
+        rchosen = None
+        for col, ex in zip(cols, RULE_EXAMPLES):
+            if col.button(ex, width='stretch', disabled=not available, key=f"rag_{ex}"):
+                rchosen = ex
+        rtyped = st.text_input("Your question about RBI rules", disabled=not available)
+        rquestion = rchosen or (rtyped if st.button("Ask", disabled=not available) else None)
+        if rquestion:
+            if st.session_state["asked"] >= SESSION_QUESTION_LIMIT:
+                st.error(f"This demo allows {SESSION_QUESTION_LIMIT} questions per visit to protect the free API quota.")
+            else:
+                st.session_state["asked"] += 1
+                with st.spinner("Searching the circulars and asking the model"):
+                    try:
+                        st.session_state["rag_history"].insert(0, rag_answer(rquestion, make_llm(rprovider), index))
+                    except AssistantError as exc:
+                        st.error(str(exc))
+        for ra in st.session_state["rag_history"]:
+            with st.container(border=True):
+                st.markdown(f"**{ra.question}**")
+                if ra.action == "answer":
+                    st.markdown(ra.text)
+                    for c in ra.citations:
+                        with st.expander(f"[{c['n']}] {c['title']}, page {c['page']}"):
+                            st.write(c["text"])
+                            st.markdown(f"[Open page {c['page']} of the PDF]({page_link(c)})")
+                elif ra.action == "refuse":
+                    st.info(f"Not answered: {ra.text}")
+                elif ra.action == "not_found":
+                    st.info("The circulars in this library don't cover that, so no answer was generated.")
+                else:
+                    st.error(ra.error)
+                st.caption(f"Model {ra.model} · prompt r1 · {ra.latency_s}s")
+
 
 with tab_quality:
     st.subheader("Data quality checks run on every build")
