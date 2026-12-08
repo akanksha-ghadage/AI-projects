@@ -117,7 +117,7 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
     says and ask again; when the daily quota runs out, stop and mark the run incomplete
     instead of scoring the unasked questions as failures."""
     questions = json.loads(QUESTIONS.read_text())
-    items, stopped = [], None
+    items, stopped, errors = [], None, []
     for i, q in enumerate(questions):
         for attempt in range(max_quota_waits + 1):
             ans = ask(q["question"], llm, database, prompt_version)
@@ -131,6 +131,12 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
                 notice(f"{getattr(llm, 'provider', 'The model')}'s per-minute limit reached at question {i + 1}. Waiting {wait:.0f} s.")
             time.sleep(wait)
         if stopped:
+            break
+        # The same API error three times in a row (e.g. a retired model) means the run can't
+        # measure anything; stop instead of scoring 30 errors as wrong answers.
+        errors = errors + [ans.error] if ans.action == "error" and ans.error else []
+        if len(errors) >= 3 and len(set(errors[-3:])) == 1 and "HTTP" in errors[-1]:
+            stopped = f"Stopped after the same error three times: {errors[-1]}"
             break
         ok, why = score_one(q, ans, database)
         items.append({
