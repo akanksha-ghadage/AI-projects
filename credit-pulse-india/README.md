@@ -42,6 +42,17 @@ The **Ask RBI rules** tab answers questions from three RBI documents: the April 
 - Each citation links to the exact page of RBI's PDF.
 - **Search test:** for 10 questions with a hand-checked page ([eval/rag_questions.json](eval/rag_questions.json)), the right page is the top result 10/10 times. This runs in the test suite without an API key.
 
+## Rupee watch (daily anomaly alert)
+
+Every weekday at 7 PM IST, a [GitHub Action](../.github/workflows/credit-pulse-fx-alert.yml) fetches FBIL reference rates for USD, EUR, GBP and JPY against the rupee from the free [Frankfurter API](https://frankfurter.dev/providers/fbil/), checks them, flags unusual moves, commits the new rates, and opens a GitHub issue when there is an alert. GitHub emails the repo owner about the issue.
+
+- **Unusual means two things at once.** The day's move must sit far outside the last 60 daily moves (robust z-score using median and MAD, so one past shock doesn't hide the next), and it must be big enough to matter. A *watch* needs z ≥ 3 and a 0.3% move. An *alert* needs z ≥ 4 and a 0.5% move. The size floor matters for the rupee: in the managed, calm spell of 2024, a 0.2% move could score z > 10.
+- **Checks run first.** The checks cover a stale feed (latest rate more than 3 business days old), duplicates, non-positive rates, days missing a currency, and long gaps. A stale feed is reported in the summary, never read as a quiet market. During the build, the feed was 5 business days behind FBIL, and the summary says so.
+- **No AI writes the alert.** Every sentence is built from the numbers in [src/fx.py](src/fx.py).
+- **Back-test, Jan 2024 to Dec 2026:** 39 alerts, about one a month. They include the 5 August 2024 yen carry-trade unwind (JPY +4.8% in a day) and the rupee's 13 January 2025 drop against the dollar (z = 13.8).
+
+The **Rupee watch** tab charts each currency with flagged days marked. It reads the rates the Action commits to `main`.
+
 ## What's in the app
 
 | Tab | What it shows |
@@ -49,6 +60,7 @@ The **Ask RBI rules** tab answers questions from three RBI documents: the April 
 | Overview | Credit level and growth, growth by sector over time, where new credit went, sector mix |
 | Sector drill-down | Every line in personal loans, services, industry and the priority sector |
 | Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, and which borrowers the bad loans sit with |
+| Rupee watch | Daily FBIL rupee rates with unusual moves flagged, plus the latest alert summary |
 | Ask the data | Text-to-SQL with Gemini or Groq. Shows the SQL it ran, and refuses questions the data can't answer |
 | Ask RBI rules | Answers from RBI circulars, citing the PDF page for every claim |
 | Data quality | 17 checks that run on every build |
@@ -78,6 +90,7 @@ Other checks confirm that sub-sectors add up to their parents, that food plus no
 |---|---|---|---|
 | Sectoral deployment of bank credit, Statement 1 | [RBI press releases](https://rbi.org.in/scripts/Data_Sectoral_Deployment.aspx), Excel annexes | 43 lines by month, ₹ crore | Dec 2024 to Oct 2026 (23 releases) |
 | Gross and net NPAs by bank group | [RBI Handbook of Statistics 2025-26, Table 50](https://rbi.org.in/scripts/PublicationsView.aspx?id=23875) | Bank group by year (end-March) | 2013-14 to 2024-25 |
+| FBIL reference rates (USD, EUR, GBP, JPY) | [Frankfurter API, FBIL provider](https://frankfurter.dev/providers/fbil/) | Currency by business day | Jan 2024 onward, updated each weekday |
 | RBI circulars for the rules tab | [rbidocs.rbi.org.in](https://rbi.org.in/Scripts/NotificationUser.aspx), URLs in [data/raw/rbi_circulars/manifest.csv](data/raw/rbi_circulars/manifest.csv) | Page-tagged passages | 2023 to 2025 |
 | Gross NPAs by borrower type | [RBI Report on Trend and Progress of Banking 2024-25, Table IV.20](https://rbi.org.in/scripts/PublicationsView.aspx?id=23639) | Bank group by year | March 2024 and 2025 |
 
@@ -91,7 +104,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 23 tests: quality checks, SQL guard, scorer, search
+pytest -q                    # 26 tests: quality checks, SQL guard, scorer, search
 streamlit run app/streamlit_app.py
 ```
 
@@ -110,6 +123,7 @@ src/sql_guard.py read-only SQL guard
 src/assistant.py prompts v1/v2, Gemini and Groq clients, query runner
 src/evaluate.py  30-question known-answer test and model comparison
 src/rag.py       circular search (BM25), cited answers, search test
+src/fx.py        rupee watch: fetch, checks, anomaly flags, summary
 eval/runs/       saved test runs, one per model and prompt
 app/             Streamlit app
 docs/memo.md     one-page decision memo
@@ -117,4 +131,4 @@ docs/memo.md     one-page decision memo
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark and Power BI, a daily exchange-rate anomaly alert, a weekly AI summary with every number checked, and NPA data by sector from the Financial Stability Report.
+Microsoft Fabric lakehouse with PySpark and Power BI, a weekly AI summary with every number checked, and NPA data by sector from the Financial Stability Report.

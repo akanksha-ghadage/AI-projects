@@ -85,9 +85,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_overview, tab_drill, tab_npa, tab_ask, tab_rules, tab_quality, tab_defs, tab_eval = st.tabs(
-    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Ask the data", "Ask RBI rules", "Data quality", "Definitions",
-     "AI accuracy test"]
+tab_overview, tab_drill, tab_npa, tab_fx, tab_ask, tab_rules, tab_quality, tab_defs, tab_eval = st.tabs(
+    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Rupee watch", "Ask the data", "Ask RBI rules", "Data quality",
+     "Definitions", "AI accuracy test"]
 )
 
 with tab_overview:
@@ -217,6 +217,47 @@ with tab_ask:
                     st.caption(ans.note)
                 st.code(ans.sql, language="sql")
             st.caption(f"Model {ans.model} · prompt {PROMPT_VERSION} · {ans.latency_s}s")
+
+FX_LIVE = ("https://raw.githubusercontent.com/akanksha-ghadage/AI-projects/main/"
+           "credit-pulse-india/data/fx/fbil_rates.csv")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fx_rates():
+    """The daily GitHub Action commits new rates to main; read those, or the copy in this deploy."""
+    from src.fx import RATES
+
+    try:
+        return pd.read_csv(FX_LIVE, storage_options={"User-Agent": "credit-pulse-india"}), "GitHub (updated each weekday evening)"
+    except Exception:
+        return pd.read_csv(RATES), "the copy saved with this app"
+
+
+with tab_fx:
+    from datetime import date as _date
+
+    from src.fx import CURRENCIES, MIN_MOVE_ALERT, WINDOW, Z_ALERT, checks, detect, summary
+
+    st.subheader("Rupee watch: unusual daily moves in FBIL reference rates")
+    st.write(f"A move is flagged when it is far outside the last {WINDOW} daily moves (robust z-score) **and** big enough "
+             f"to matter. An alert needs z ≥ {Z_ALERT:.0f} and a move of at least {MIN_MOVE_ALERT}%. A GitHub Action "
+             "runs this every weekday evening and opens an issue when there is an alert.")
+    rates, fx_source = fx_rates()
+    scored = detect(rates)
+    dq = checks(rates, _date.today())
+    text, _ = summary(scored, dq, _date.today())
+    cur = st.radio("Currency", CURRENCIES, horizontal=True, key="fx_cur")
+    st.altair_chart(charts.fx_chart(scored, cur), width='stretch')
+    with st.container(border=True):
+        st.markdown(text.split("\n", 1)[1])
+    flagged = scored[(scored["level"] != "normal") & (scored["currency"] == cur)].sort_values("date", ascending=False)
+    st.markdown(f"**Flagged days for {cur}** ({len(flagged)} since {scored['date'].min()})")
+    st.caption("A positive move means the rupee weakened (more rupees per unit of the other currency).")
+    st.dataframe(flagged[["date", "inr_per_unit", "move_pct", "z", "level", "record"]].fillna({"record": ""}).round(4), hide_index=True,
+                 width='stretch', column_config={"inr_per_unit": "₹ per unit", "move_pct": "daily move %"})
+    st.caption(f"Source: FBIL reference rates via the Frankfurter API, read from {fx_source}. "
+               "The feed can lag FBIL by several days; the data check above says when it does.")
+
 
 RULE_EXAMPLES = [
     "When does a loan become a non-performing asset?",

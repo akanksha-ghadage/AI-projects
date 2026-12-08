@@ -1,0 +1,65 @@
+name: Credit Pulse rupee watch
+
+# Every weekday at 13:30 UTC (7 PM IST), after FBIL publishes the day's reference rates.
+on:
+  schedule:
+    - cron: "30 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: credit-pulse-fx
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: credit-pulse-india
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install pandas==2.3.3
+
+      - name: Fetch rates, run checks, flag unusual moves
+        id: fx
+        run: |
+          python -m src.fx
+          cat data/fx/latest_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save new rates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fx/
+          if git diff --cached --quiet; then
+            echo "No new rates."
+          else
+            git commit -m "Rupee watch: rates to ${{ steps.fx.outputs.rate_date }}"
+            git push
+          fi
+
+      - name: Open an issue for an alert (once per rate date)
+        if: steps.fx.outputs.alert == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RATE_DATE: ${{ steps.fx.outputs.rate_date }}
+        run: |
+          title="Rupee watch alert: ${RATE_DATE}"
+          if gh issue list --state all --search "\"${title}\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue already exists for ${RATE_DATE}."
+          else
+            gh label create fx-alert --color dc3c3d --description "Unusual rupee move" 2>/dev/null || true
+            gh issue create --title "${title}" --label fx-alert --body-file data/fx/latest_summary.md
+          fi

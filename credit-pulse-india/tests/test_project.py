@@ -233,3 +233,47 @@ def test_eval_stops_on_repeated_api_error(db, monkeypatch):
 
     rep = ev.run(db, Dead(), pause_s=0)
     assert not rep["complete"] and rep["asked"] == 2 and "HTTP 404" in rep["stopped_because"]
+
+
+def _fx_frame(moves, start=90.0, currency="USD"):
+    import pandas as pd
+
+    dates = pd.bdate_range("2026-01-01", periods=len(moves) + 1)
+    vals = [start]
+    for m in moves:
+        vals.append(vals[-1] * (1 + m / 100))
+    return pd.DataFrame({"date": dates.strftime("%Y-%m-%d"), "currency": currency, "inr_per_unit": vals})
+
+
+def test_fx_flags_a_big_move_after_a_calm_spell_but_not_a_tiny_one():
+    from src.fx import detect
+
+    calm = [0.05 if i % 2 else -0.04 for i in range(80)]
+    big = detect(_fx_frame(calm + [1.2])).iloc[-1]
+    tiny = detect(_fx_frame(calm + [0.29])).iloc[-1]
+    assert big["level"] == "alert" and big["z"] > 4
+    assert tiny["z"] > 4 and tiny["level"] == "normal"  # statistically odd but too small to matter
+
+
+def test_fx_checks_report_a_stale_feed_and_summary_says_so():
+    from datetime import date
+
+    from src.fx import checks, detect, summary
+
+    df = _fx_frame([0.05, -0.04] * 40)
+    last = df["date"].max()
+    dq = checks(df, date.fromisoformat(last) + __import__("datetime").timedelta(days=10))
+    assert {c["id"]: c["status"] for c in dq}["F01"] == "WARN"
+    text, alert = summary(detect(df), dq, date.today())
+    assert "Data is stale" in text and alert is False
+
+
+def test_fx_saved_history_passes_hard_checks():
+    from datetime import date
+
+    import pandas as pd
+
+    from src.fx import RATES, checks
+
+    dq = checks(pd.read_csv(RATES), date.today())
+    assert not [c for c in dq if c["status"] == "FAIL"]
