@@ -63,9 +63,13 @@ def database():
 
 
 @st.cache_data
-def q(sql):
-    with duckdb.connect(str(database()), read_only=True) as con:
+def _q(sql, db_path):
+    with duckdb.connect(db_path, read_only=True) as con:
         return con.execute(sql).df()
+
+
+def q(sql):
+    return _q(sql, str(database()))
 
 
 def lakh_cr(x):
