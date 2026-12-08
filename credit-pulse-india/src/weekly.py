@@ -185,6 +185,25 @@ def template(fact_list: list[dict]) -> tuple[str, list[dict]]:
     return "This week in bank credit and the rupee", [{"text": f["text"], "facts": [f["id"]]} for f in pick]
 
 
+def _bullets(obj) -> list[str]:
+    """Bullets as strings with their citations, whatever shape the model used."""
+    if isinstance(obj, dict):
+        items = next((v for k, v in obj.items() if k.lower() in ("bullets", "points", "items")), [])
+    else:
+        items = obj if isinstance(obj, list) else []
+    out = []
+    for b in items:
+        if isinstance(b, dict):
+            text = str(b.get("text") or b.get("bullet") or "")
+            ids = b.get("facts") or b.get("citations") or []
+            ids = [ids] if isinstance(ids, str) else ids
+            text += "".join(f"[{str(i).strip('[]')}]" for i in ids if f"[{str(i).strip('[]')}]" not in text)
+            out.append(text)
+        else:
+            out.append(str(b))
+    return out
+
+
 def write(fact_list: list[dict], llm=None, today: date | None = None) -> Brief:
     today = today or date.today()
     week_ending = (today - timedelta(days=(today.weekday() + 1) % 7)).isoformat()  # last Sunday (or today)
@@ -193,16 +212,20 @@ def write(fact_list: list[dict], llm=None, today: date | None = None) -> Brief:
         return Brief(week_ending, head, bullets, fact_list, "template", note="No AI key set; built from the facts.")
     try:
         raw = llm.generate(build_prompt(fact_list))
-        m = re.search(r"\{.*\}", raw, re.DOTALL)
-        obj = json.loads(m.group(0)) if m else {}
+        try:
+            obj = json.loads(raw.strip().removeprefix("```json").removesuffix("```"))
+        except json.JSONDecodeError:
+            m = re.search(r"\{.*\}", raw, re.DOTALL)
+            obj = json.loads(m.group(0)) if m else {}
     except (AssistantError, json.JSONDecodeError) as exc:
         head, bullets = template(fact_list)
         return Brief(week_ending, head, bullets, fact_list, "template", note=f"AI failed ({exc}); built from the facts.")
+    print(f"Brief reply from {getattr(llm, 'model', '?')}: {raw[:600]!r}", file=sys.stderr)
     kept, dropped = [], []
-    for b in (obj.get("bullets") or [])[:MAX_BULLETS]:
-        ok, why = check(str(b), fact_list)
-        clean = CITE.sub("", str(b)).strip()
-        (kept if ok else dropped).append({"text": clean, "facts": CITE.findall(str(b)), **({} if ok else {"why": why})})
+    for b in _bullets(obj)[:MAX_BULLETS]:
+        ok, why = check(b, fact_list)
+        clean = re.sub(r"\s+([.,;])", r"\1", CITE.sub("", b)).strip()
+        (kept if ok else dropped).append({"text": clean, "facts": CITE.findall(b), **({} if ok else {"why": why})})
     headline = str(obj.get("headline") or "").strip()
     if headline and numbers(headline) - set().union(*(numbers(f["text"]) for f in fact_list)):
         dropped.append({"text": headline, "facts": [], "why": "headline has a number not in the facts"})
@@ -211,8 +234,10 @@ def write(fact_list: list[dict], llm=None, today: date | None = None) -> Brief:
     provider = getattr(llm, "provider", None)
     if len(kept) < 2:
         head, bullets = template(fact_list)
+        why = (f"Only {len(kept)} AI bullets passed the number check" if kept or dropped
+               else f"The AI reply had no bullets ({raw[:120].strip()!r})")
         return Brief(week_ending, head, bullets, fact_list, "template", provider, dropped,
-                     note=f"Only {len(kept)} AI bullets passed the number check; built from the facts.")
+                     note=f"{why}; built from the facts.")
     return Brief(week_ending, headline or "This week in bank credit and the rupee", kept, fact_list, model,
                  provider, dropped)
 
