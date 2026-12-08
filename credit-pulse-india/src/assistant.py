@@ -247,6 +247,8 @@ class Groq:
                 per_day = b"per day" in body.lower() or b"(rpd)" in body.lower() or b"(tpd)" in body.lower()
                 raise QuotaError("Groq's free quota is used up for now.", retry_s=float(retry or 30),
                                  per_day=per_day) from exc
+            if exc.code in (401, 403):
+                raise AssistantError("Groq rejected the API key. Check GROQ_API_KEY in the app's secrets.") from exc
             raise AssistantError(f"Groq returned HTTP {exc.code}. Try again in a minute.") from exc
         except (URLError, TimeoutError) as exc:
             raise AssistantError("Groq did not answer in time. Try again in a minute.") from exc
@@ -337,6 +339,8 @@ class Gemini:
             msg = ("Gemini's free daily quota is used up. Try again tomorrow." if per_day
                    else "Gemini's free quota is used up for now. Try again in a minute.")
             raise QuotaError(msg, retry_s=wait, per_day=per_day)
+        if isinstance(last, HTTPError) and last.code in (401, 403):
+            raise AssistantError("Gemini rejected the API key. Check GEMINI_API_KEY in the app's secrets.")
         if isinstance(last, HTTPError):
             raise AssistantError(f"Gemini returned HTTP {last.code}. Try again in a minute.")
         raise AssistantError("Gemini did not answer in time. Try again in a minute.")
