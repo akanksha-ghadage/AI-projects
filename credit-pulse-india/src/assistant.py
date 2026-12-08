@@ -105,7 +105,7 @@ class Answer:
     latency_s: float = 0.0
 
 
-def _post(url, payload, api_key, timeout=90):
+def _post(url, payload, api_key, timeout=35):
     headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
     req = Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     with urlopen(req, timeout=timeout) as resp:
@@ -156,44 +156,47 @@ class Gemini:
         parts = data["candidates"][0]["content"]["parts"]
         return "".join(p.get("text", "") for p in parts if not p.get("thought"))
 
+    # The model that last worked, shared across sessions so later questions skip slow fallbacks.
+    working_model: str | None = None
+
+    def _candidates(self):
+        first = [m for m in (Gemini.working_model, self.model) if m]
+        try:
+            listed = list_flash_models(self.api_key)
+        except (HTTPError, URLError, TimeoutError, ValueError):
+            listed = []
+        # Prefer stable names over previews and aliases; keep Flash before Flash-Lite.
+        def rank(name):
+            return ("preview" in name or "exp" in name, "latest" in name, "lite" in name, name)
+        return list(dict.fromkeys(first + sorted(listed, key=rank)))[:6]
+
     def generate(self, prompt: str) -> str:
-        """Try the configured model; if it is missing (404) or overloaded (500/503), retry once,
-        then fall back to the other Flash models this key can use."""
-        tried = []
-        candidates = [self.model]
+        """Try the last working model, then the configured one, then other Flash models this key
+        can use. Moves on when a model is missing (404), overloaded (500/503) or too slow."""
         last = None
-        while candidates:
-            name = candidates.pop(0)
-            if name in tried:
-                continue
-            tried.append(name)
-            for attempt in range(2):
-                try:
-                    text = self._call(name, prompt)
-                    self.model = name
-                    return text
-                except HTTPError as exc:
-                    last = exc
-                    print(f"Gemini {name} HTTP {exc.code}: {exc.read()[:300]!r}", file=sys.stderr)
-                    if exc.code == 429:
-                        raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
-                    if exc.code in (500, 503) and attempt == 0:
-                        time.sleep(2)
-                        continue
+        for name in self._candidates():
+            try:
+                text = self._call(name, prompt)
+                self.model = Gemini.working_model = name
+                return text
+            except HTTPError as exc:
+                last = exc
+                print(f"Gemini {name} HTTP {exc.code}: {exc.read()[:300]!r}", file=sys.stderr)
+                if exc.code == 429:
+                    raise AssistantError("Gemini's free quota is used up for now. Try again in a minute.") from exc
+                if exc.code not in (404, 500, 503):
                     break
-                except (URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
-                    print(f"Gemini {name} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-                    kind = "timed out" if isinstance(exc, TimeoutError) or "timed out" in str(exc) else type(exc).__name__
-                    raise AssistantError(f"Could not read a response from Gemini ({kind}).") from exc
-            if isinstance(last, HTTPError) and last.code in (404, 500, 503) and len(tried) == 1:
-                try:
-                    candidates += [m for m in list_flash_models(self.api_key) if m not in tried][:4]
-                except (HTTPError, URLError, TimeoutError, ValueError):
-                    pass
-        code = getattr(last, "code", "?")
-        if code == 503:
-            raise AssistantError("Gemini is overloaded right now (HTTP 503). Try again in a minute.")
-        raise AssistantError(f"Gemini returned HTTP {code}.")
+            except (URLError, TimeoutError) as exc:
+                last = exc
+                print(f"Gemini {name} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+            except (KeyError, IndexError, ValueError) as exc:
+                print(f"Gemini {name} bad response: {type(exc).__name__}: {exc}", file=sys.stderr)
+                raise AssistantError("Gemini sent a response the app could not read.") from exc
+            if Gemini.working_model == name:
+                Gemini.working_model = None
+        if isinstance(last, HTTPError):
+            raise AssistantError(f"Gemini returned HTTP {last.code}. Try again in a minute.")
+        raise AssistantError("Gemini did not answer in time. Try again in a minute.")
 
 
 def build_prompt(question: str) -> str:
