@@ -20,9 +20,15 @@ Every model and prompt version answers the same 30 questions: 24 with a checked 
 |---|---|---|---|---|---|---|
 | gemini-3.1-flash-lite | v1 | 28/30 | 22/24 | 6/6 | 1.3 | 8 Dec 2026 |
 | gemini-3.1-flash-lite | v2 | **30/30** | 24/24 | 6/6 | 3.0 | 8 Dec 2026 |
-| Groq (best available chat model) | v2 | _pending_ | | | | |
+| Groq openai/gpt-oss-120b | v2 | 28/30 | 22/24 | 6/6 | **1.0** | 8 Dec 2026 |
 
 Runs are saved in [eval/runs/](eval/runs/). The app's **AI accuracy test** tab runs any model with any prompt version, and compares score and median seconds per question.
+
+**Gemini vs Groq.** On the same prompt, Gemini was more accurate (30/30 against 28/30) and Groq was three times faster (1.0 against 3.0 median seconds per question). Groq's two misses:
+- Question 14 is a real error. `sector_code LIKE '4%'` also matched line 4 itself (all personal loans), so the parent was counted as one of its own lines.
+- Question 13 had the right growth rates but returned sector codes instead of names. The scorer requires the gold columns, so this counts as a miss even though a reader would accept it.
+
+Groq retired llama-3.3-70b-versatile during this project. The client now picks the strongest chat model the key can see when its default is gone, and the test stops after three identical API errors instead of scoring them as wrong answers.
 
 **Prompt v1 to v2.** Both v1 misses had the same cause. The model filtered on `sector_name` and made up a label by gluing RBI's line number onto the name (`'4.8 Loans against gold jewellery'`, `'I Bank credit (total)'`), so the query returned no rows. Every question that filtered on `sector_code` passed. Prompt v2 adds one rule: always filter credit lines by `sector_code`. With that rule the same model scored 30/30, fixing both misses without breaking any other question. The rule was written after seeing the v1 misses, so the next check is a fresh set of questions it hasn't been tuned on. Both versions stay in [src/assistant.py](src/assistant.py), so the change is measured on the same questions.
 
