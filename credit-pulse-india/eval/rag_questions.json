@@ -1,0 +1,12 @@
+[
+  {"id": 1, "question": "When does a term loan become a non-performing asset?", "gold": [["iracp_2025", 5]]},
+  {"id": 2, "question": "When is a crop loan for a short duration crop treated as an NPA?", "gold": [["iracp_2025", 15], ["iracp_2025", 6]]},
+  {"id": 3, "question": "What is a substandard asset?", "gold": [["iracp_2025", 9]]},
+  {"id": 4, "question": "How many days overdue makes an account SMA-2?", "gold": [["iracp_2025", 41]]},
+  {"id": 5, "question": "What is the maximum loan-to-value ratio for gold consumption loans up to Rs 2.5 lakh?", "gold": [["gold_silver_2025", 7]]},
+  {"id": 6, "question": "What is the maximum tenor of a bullet repayment gold loan?", "gold": [["gold_silver_2025", 6]]},
+  {"id": 7, "question": "What is the maximum weight of gold ornaments a borrower can pledge?", "gold": [["gold_silver_2025", 6]]},
+  {"id": 8, "question": "What risk weight did RBI set for banks' consumer credit exposure in November 2023?", "gold": [["consumer_credit_2023", 1]]},
+  {"id": 9, "question": "Which consumer loans were excluded from the higher risk weight in November 2023?", "gold": [["consumer_credit_2023", 1], ["consumer_credit_2023", 2]]},
+  {"id": 10, "question": "What risk weight applies to credit card receivables of scheduled commercial banks after the November 2023 change?", "gold": [["consumer_credit_2023", 2]]}
+]

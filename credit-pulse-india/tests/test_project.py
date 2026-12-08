@@ -105,3 +105,90 @@ def test_eval_waits_on_minute_quota_and_stops_on_daily_quota(db, monkeypatch):
 
     rep = ev.run(db, Flaky({4: "day"}), pause_s=0)
     assert not rep["complete"] and rep["asked"] == 3 and rep["score"] == 3
+
+
+def test_prompt_v2_adds_sector_code_rule_and_keeps_v1():
+    from src.assistant import PROMPTS, build_prompt
+
+    assert "sector_code" in PROMPTS["v2"] and PROMPTS["v2"].startswith(PROMPTS["v1"])
+    assert "never with sector_name" in build_prompt("x", "v2")
+    assert "never with sector_name" not in build_prompt("x", "v1")
+
+
+def test_comparison_table_keeps_latest_run_per_model_and_prompt():
+    from src.evaluate import comparison
+
+    def rep(model, pv, when, score):
+        return {"model": model, "prompt_version": pv, "run_at_utc": when, "score": score, "total": 30,
+                "answerable_correct": score, "answerable_total": 24, "refusals_correct": 0,
+                "refusals_total": 6, "items": [{"latency_s": 1.0}, {"latency_s": 3.0}, {"latency_s": 2.0}]}
+
+    rows = comparison([rep("gemini-x", "v1", "2026-12-08 10:00", 20), rep("gemini-x", "v1", "2026-12-08 11:00", 28),
+                       rep("llama-3.3-70b-versatile", "v2", "2026-12-08 12:00", 27)])
+    assert [(r["model"], r["score"]) for r in rows] == [("gemini-x", "28/30"), ("llama-3.3-70b-versatile", "27/30")]
+    assert rows[1]["provider"] == "Groq" and rows[0]["median_latency_s"] == 2.0
+
+
+def test_groq_client_sends_json_mode(monkeypatch):
+    import src.assistant as a
+
+    sent = {}
+
+    def fake_send(self, payload):
+        sent.update(payload)
+        return {"choices": [{"message": {"content": '{"action": "refuse", "reason": "no"}'}}]}
+
+    monkeypatch.setattr(a.Groq, "_send", fake_send)
+    out = a.Groq("k").generate("prompt")
+    assert parse_reply(out)["action"] == "refuse"
+    assert sent["response_format"] == {"type": "json_object"} and sent["model"] == a.GROQ_DEFAULT_MODEL
+
+
+def _toy_index():
+    from src.rag import Index
+
+    def c(doc, page, text):
+        return {"doc_id": doc, "title": doc, "issued": "2025-01-01", "url": f"https://x/{doc}.pdf",
+                "page": page, "text": text}
+
+    return Index([c("IRACP", 4, "A non-performing asset is a loan where interest or principal remains overdue for more than 90 days."),
+                  c("IRACP", 9, "Standard assets attract a general provision of 0.40 percent."),
+                  c("Gold", 3, "The loan to value ratio for gold loans up to Rs 2.5 lakh shall not exceed 85 percent.")])
+
+
+class _Reply:
+    model = "stub"
+
+    def __init__(self, obj):
+        self.obj = obj
+
+    def generate(self, prompt):
+        return json.dumps(self.obj)
+
+
+def test_rag_search_finds_the_right_page():
+    hits = _toy_index().search("when does a loan become non-performing overdue days")
+    assert (hits[0][1]["doc_id"], hits[0][1]["page"]) == ("IRACP", 4)
+
+
+def test_rag_keeps_only_valid_citations_and_skips_api_when_nothing_matches():
+    from src.rag import answer
+
+    idx = _toy_index()
+    ok = answer("loan to value gold loans", _Reply({"action": "answer", "answer": "Up to 85% [1]. [7]", "citations": [1, 7]}), idx, min_score=0)
+    assert ok.action == "answer" and [c["page"] for c in ok.citations] == [3]
+    uncited = answer("loan to value gold loans", _Reply({"action": "answer", "answer": "85%.", "citations": []}), idx, min_score=0)
+    assert uncited.action == "error"
+
+    class Boom:
+        def generate(self, prompt):
+            raise AssertionError("should not call the model")
+
+    assert answer("repo rate cricket score", Boom(), idx).action == "not_found"
+
+
+def test_rag_retrieval_finds_the_checked_page_for_every_question():
+    from src.rag import Index, retrieval_eval
+
+    scores = retrieval_eval(Index.load())
+    assert scores["hit@5"] == "10/10" and scores["hit@1"] == "10/10"
