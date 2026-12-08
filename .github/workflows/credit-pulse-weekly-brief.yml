@@ -1,0 +1,58 @@
+name: Credit Pulse weekly brief
+
+# Every Monday at 03:00 UTC (8:30 AM IST).
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: credit-pulse-data
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: credit-pulse-india
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install pandas==2.3.3 duckdb==1.4.4 sqlglot==29.0.1
+
+      - name: Build the credit database
+        run: python -c "from src.build import build; build()"
+
+      - name: Write and check the brief
+        id: brief
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PROVIDER: ${{ secrets.GEMINI_API_KEY != '' && 'gemini' || 'groq' }}
+        run: |
+          python -m src.weekly
+          cat data/weekly/$(ls data/weekly | grep -E '^[0-9-]+\.md$' | sort | tail -1) >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the brief
+        run: |
+          git config user.name "Akanksha Ghadage"
+          git config user.email "akankshaghadage15@gmail.com"
+          git add data/weekly/
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+          else
+            git commit -m "Weekly brief: week ending ${{ steps.brief.outputs.week_ending }}"
+            git pull --rebase
+            git push
+          fi

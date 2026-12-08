@@ -277,3 +277,41 @@ def test_fx_saved_history_passes_hard_checks():
 
     dq = checks(pd.read_csv(RATES), date.today())
     assert not [c for c in dq if c["status"] == "FAIL"]
+
+
+class _FakeLLM:
+    provider, model = "Fake", "fake-1"
+
+    def __init__(self, reply):
+        self.reply = reply
+
+    def generate(self, prompt):
+        assert "[F1]" in prompt
+        return self.reply
+
+
+def test_weekly_brief_drops_bullets_with_invented_numbers(db):
+    from src.weekly import facts, write
+
+    fl = facts(db)
+    growth = fl[0]["text"].split("up ")[1].split("%")[0]
+    reply = json.dumps({"headline": "Credit keeps growing", "bullets": [
+        f"Bank credit grew {growth}% year on year [F1].",
+        "Gold loans slowed but still grew fast [F4].",
+        "Credit will grow 25% next year [F1].",          # invented number
+        "NBFC lending rose sharply.",                     # no citation
+    ]})
+    b = write(fl, _FakeLLM(reply))
+    assert b.written_by == "fake-1"
+    assert [x["facts"] for x in b.bullets] == [["F1"], ["F4"]]
+    assert {d["why"] for d in b.dropped} == {"number 25 is not in the cited facts", "cites no fact"}
+
+
+def test_weekly_brief_falls_back_to_facts_without_ai(db):
+    from src.weekly import facts, to_markdown, write
+
+    fl = facts(db)
+    b = write(fl, None)
+    assert b.written_by == "template" and len(b.bullets) >= 3
+    assert all(x["text"] in {f["text"] for f in fl} for x in b.bullets)
+    assert "## Facts" in to_markdown(b)

@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: credit-pulse-fx
+  group: credit-pulse-data
   cancel-in-progress: false
 
 jobs:

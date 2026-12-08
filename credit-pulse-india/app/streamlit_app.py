@@ -85,8 +85,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_overview, tab_drill, tab_npa, tab_fx, tab_ask, tab_rules, tab_quality, tab_defs, tab_eval = st.tabs(
-    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Rupee watch", "Ask the data", "Ask RBI rules", "Data quality",
+tab_overview, tab_drill, tab_npa, tab_fx, tab_brief, tab_ask, tab_rules, tab_quality, tab_defs, tab_eval = st.tabs(
+    ["Overview", "Sector drill-down", "Bad loans (NPA)", "Rupee watch", "Weekly brief", "Ask the data", "Ask RBI rules", "Data quality",
      "Definitions", "AI accuracy test"]
 )
 
@@ -257,6 +257,74 @@ with tab_fx:
                  width='stretch', column_config={"inr_per_unit": "₹ per unit", "move_pct": "daily move %"})
     st.caption(f"Source: FBIL reference rates via the Frankfurter API, read from {fx_source}. "
                "The feed can lag FBIL by several days; the data check above says when it does.")
+
+
+BRIEF_LIVE = ("https://raw.githubusercontent.com/akanksha-ghadage/AI-projects/main/"
+              "credit-pulse-india/data/weekly/latest.json")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def saved_brief():
+    """The Monday GitHub Action commits the brief to main; read that, or the copy in this deploy."""
+    import json as _json
+    from urllib.request import Request as _Req, urlopen as _open
+
+    from src.weekly import WEEKLY
+
+    try:
+        with _open(_Req(BRIEF_LIVE, headers={"User-Agent": "credit-pulse-india"}), timeout=10) as resp:
+            return _json.load(resp)
+    except Exception:
+        path = WEEKLY / "latest.json"
+        return _json.loads(path.read_text()) if path.exists() else None
+
+
+def show_brief(b):
+    with st.container(border=True):
+        st.markdown(f"### {b['headline']}")
+        by = "Built from the facts (no AI)" if b["written_by"] == "template" else f"Written by {b['written_by']}"
+        st.caption(f"Week ending {b['week_ending']} · {by} · prompt {b.get('prompt_version', '')}")
+        for x in b["bullets"]:
+            st.markdown(f"- {x['text']} <span style='color:#6b7280;font-size:0.85em'>({', '.join(x['facts'])})</span>",
+                        unsafe_allow_html=True)
+        if b.get("note"):
+            st.caption(b["note"])
+    if b.get("dropped"):
+        with st.expander(f"Dropped by the number check ({len(b['dropped'])})"):
+            for x in b["dropped"]:
+                st.markdown(f"- ~~{x['text']}~~ · {x['why']}")
+    with st.expander(f"The {len(b['facts'])} facts the brief may use"):
+        st.dataframe(pd.DataFrame(b["facts"])[["id", "topic", "text"]], hide_index=True, width='stretch')
+
+
+with tab_brief:
+    from dataclasses import asdict as _asdict
+
+    from src.weekly import facts as brief_facts, write as write_brief
+
+    st.subheader("Weekly brief: an AI summary that can only use checked numbers")
+    st.write("Every Monday a GitHub Action pulls about ten facts from the credit data and the rupee watch, asks the "
+             "model for a headline and up to five bullets that cite those facts, and drops any bullet with a number "
+             "that isn't in the facts it cites. If no bullets survive, the brief is built from the facts directly.")
+    brief = saved_brief()
+    if brief:
+        show_brief(brief)
+    else:
+        st.info("No brief has been saved yet. The first one is written on Monday.")
+    st.markdown("**Write a fresh brief now**")
+    avail = providers()
+    if not avail:
+        st.caption("Needs GEMINI_API_KEY or GROQ_API_KEY in the app's secrets.")
+    else:
+        prov = st.radio("Model", avail, horizontal=True, key="brief_model")
+        if st.button("Write brief", key="brief_go"):
+            with st.spinner("Writing and checking..."):
+                fx_now, _ = fx_rates()
+                fresh = write_brief(brief_facts(database(), fx_now), make_llm(prov))
+            st.session_state["fresh_brief"] = _asdict(fresh)
+        if st.session_state.get("fresh_brief"):
+            show_brief(st.session_state["fresh_brief"])
+            st.caption("This preview is not saved; the Monday run saves the official one.")
 
 
 RULE_EXAMPLES = [

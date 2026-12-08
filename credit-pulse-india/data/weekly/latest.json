@@ -1,0 +1,93 @@
+{
+ "week_ending": "2026-12-06",
+ "headline": "This week in bank credit and the rupee",
+ "bullets": [
+  {
+   "text": "Bank credit was Rs 231.8 lakh crore in October 2026, up 19.5% year on year (19.4% in September 2026).",
+   "facts": [
+    "F1"
+   ]
+  },
+  {
+   "text": "Fastest-growing main sector in October 2026: Services at 24.3%; slowest: Personal loans at 15.1%.",
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "text": "NBFCs: 33.1% year on year in October 2026, from 41.8% in September 2026.",
+   "facts": [
+    "F3"
+   ]
+  },
+  {
+   "text": "Loans against gold jewellery: 73.0% year on year in October 2026, from 82.6% in September 2026.",
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "text": "Credit card outstanding: 4.8% year on year in October 2026, from 7.2% in September 2026.",
+   "facts": [
+    "F5"
+   ]
+  }
+ ],
+ "facts": [
+  {
+   "id": "F1",
+   "topic": "credit",
+   "text": "Bank credit was Rs 231.8 lakh crore in October 2026, up 19.5% year on year (19.4% in September 2026)."
+  },
+  {
+   "id": "F2",
+   "topic": "credit",
+   "text": "Fastest-growing main sector in October 2026: Services at 24.3%; slowest: Personal loans at 15.1%."
+  },
+  {
+   "id": "F3",
+   "topic": "credit",
+   "text": "NBFCs: 33.1% year on year in October 2026, from 41.8% in September 2026."
+  },
+  {
+   "id": "F4",
+   "topic": "credit",
+   "text": "Loans against gold jewellery: 73.0% year on year in October 2026, from 82.6% in September 2026."
+  },
+  {
+   "id": "F5",
+   "topic": "credit",
+   "text": "Credit card outstanding: 4.8% year on year in October 2026, from 7.2% in September 2026."
+  },
+  {
+   "id": "F6",
+   "topic": "npa",
+   "text": "Gross NPA ratio of all scheduled commercial banks was 2.2% at end-March 2025 (fiscal 2024-25); highest group: Small Finance Banks at 3.6%."
+  },
+  {
+   "id": "F7",
+   "topic": "quality",
+   "text": "Credit data checks: 14 of 17 passed, 3 warnings, 0 failures."
+  },
+  {
+   "id": "F8",
+   "topic": "rupee",
+   "text": "Rupee in the week to 01 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.05 (-0.81%), EUR Rs 100.22 (-1.78%), GBP Rs 120.12 (-1.37%), JPY Rs 0.58 per yen (-1.40%)."
+  },
+  {
+   "id": "F9",
+   "topic": "rupee",
+   "text": "Rupee watch flagged no unusual daily moves in the week to 01 Dec 2026."
+  },
+  {
+   "id": "F10",
+   "topic": "quality",
+   "text": "The rate feed is behind: latest rate is 01 Dec 2026, 5 business days before 2026-12-08."
+  }
+ ],
+ "written_by": "template",
+ "provider": null,
+ "dropped": [],
+ "note": "No AI key set; built from the facts.",
+ "prompt_version": "w1"
+}

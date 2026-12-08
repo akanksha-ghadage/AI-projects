@@ -53,6 +53,16 @@ Every weekday at 7 PM IST, a [GitHub Action](../.github/workflows/credit-pulse-f
 
 The **Rupee watch** tab charts each currency with flagged days marked. It reads the rates the Action commits to `main`.
 
+## Weekly brief (AI summary with every number checked)
+
+Every Monday at 8:30 AM IST, a [GitHub Action](../.github/workflows/credit-pulse-weekly-brief.yml) writes a short brief on bank credit, bad loans and the rupee, and commits it to [data/weekly/](data/weekly/).
+
+- **Facts first.** [src/weekly.py](src/weekly.py) pulls about ten numbered facts from the credit database and the rupee watch data: headline credit growth, fastest and slowest sectors, NBFC, gold-loan and credit-card growth, the latest NPA ratios, the rupee's move over the week, and any data-quality warnings, such as a stale feed.
+- **The model writes, citing facts.** Gemini (or Groq) writes a headline and up to five one-sentence bullets. Each bullet must cite the facts it uses, like `[F3]`.
+- **Code checks every number.** A bullet is dropped if it cites no fact, or if it uses a number that isn't in the facts it cites. Dropped bullets are shown with the reason. If fewer than two bullets survive, or no key is set, the brief is built from the facts directly. A wrong number never ships.
+
+The **Weekly brief** tab shows the latest brief, what was dropped, and the facts, and it can write a fresh preview with either model. To let the Action use AI, add `GEMINI_API_KEY` (or `GROQ_API_KEY`) under the repo's Settings > Secrets and variables > Actions.
+
 ## What's in the app
 
 | Tab | What it shows |
@@ -61,6 +71,7 @@ The **Rupee watch** tab charts each currency with flagged days marked. It reads 
 | Sector drill-down | Every line in personal loans, services, industry and the priority sector |
 | Bad loans (NPA) | Gross NPA ratio by bank group since 2013-14, and which borrowers the bad loans sit with |
 | Rupee watch | Daily FBIL rupee rates with unusual moves flagged, plus the latest alert summary |
+| Weekly brief | Monday AI summary of credit, NPAs and the rupee, with bullets that fail the number check dropped |
 | Ask the data | Text-to-SQL with Gemini or Groq. Shows the SQL it ran, and refuses questions the data can't answer |
 | Ask RBI rules | Answers from RBI circulars, citing the PDF page for every claim |
 | Data quality | 17 checks that run on every build |
@@ -104,7 +115,7 @@ Every source file is listed with its URL in [data/raw/manifest.csv](data/raw/man
 cd credit-pulse-india
 pip install -r requirements.txt
 python -m src.build          # builds data/credit_pulse.duckdb and prints the quality checks
-pytest -q                    # 26 tests: quality checks, SQL guard, scorer, search
+pytest -q                    # 28 tests: quality checks, SQL guard, scorer, search, brief check
 streamlit run app/streamlit_app.py
 ```
 
@@ -124,6 +135,7 @@ src/assistant.py prompts v1/v2, Gemini and Groq clients, query runner
 src/evaluate.py  30-question known-answer test and model comparison
 src/rag.py       circular search (BM25), cited answers, search test
 src/fx.py        rupee watch: fetch, checks, anomaly flags, summary
+src/weekly.py    weekly brief: facts, AI bullets, number check
 eval/runs/       saved test runs, one per model and prompt
 app/             Streamlit app
 docs/memo.md     one-page decision memo
@@ -131,4 +143,4 @@ docs/memo.md     one-page decision memo
 
 ## Next upgrades
 
-Microsoft Fabric lakehouse with PySpark and Power BI, a weekly AI summary with every number checked, and NPA data by sector from the Financial Stability Report.
+Microsoft Fabric lakehouse with PySpark and Power BI, and NPA data by sector from the Financial Stability Report.
