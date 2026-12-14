@@ -1,35 +1,29 @@
 {
- "week_ending": "2026-12-06",
- "headline": "Indian Bank Credit Growth Accelerates as Rupee Strengthens Against Major Currencies",
+ "week_ending": "2026-12-13",
+ "headline": "Indian Bank Credit and Rupee Movements Weekly Update",
  "bullets": [
   {
-   "text": "Bank credit reached Rs 231.8 lakh crore in October 2026, marking a 19.5% year-on-year increase.",
+   "text": "Bank credit reached Rs 231.8 lakh crore in October 2026, growing 19.5% year on year from 19.4% in September 2026.",
    "facts": [
     "F1"
    ]
   },
   {
-   "text": "Services credit grew fastest at 24.3% in October 2026, while personal loans grew slowest at 15.1%.",
+   "text": "Services was the fastest-growing main sector at 24.3% in October 2026, while Personal loans grew slowest at 15.1%.",
    "facts": [
     "F2"
    ]
   },
   {
-   "text": "The rupee strengthened against the USD, EUR, GBP, and JPY in the week ending 01 Dec 2026.",
+   "text": "In the week to 04 Dec 2026, the rupee was at Rs 93.04 against the USD and Rs 100.57 against the EUR.",
    "facts": [
     "F9"
    ]
   },
   {
-   "text": "Credit card outstanding growth slowed to 4.8% in October 2026 from 7.2% in September 2026.",
+   "text": "Rupee watch noted 1 unusual daily move in the week to 04 Dec 2026, with USD rising +0.96% on 02 Dec.",
    "facts": [
-    "F5"
-   ]
-  },
-  {
-   "text": "Small Finance Banks recorded the highest gross NPA ratio at 3.6% at end-March 2025.",
-   "facts": [
-    "F6"
+    "F10"
    ]
   }
  ],
@@ -77,20 +71,20 @@
   {
    "id": "F9",
    "topic": "rupee",
-   "text": "Rupee in the week to 01 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.05 (-0.81%), EUR Rs 100.22 (-1.78%), GBP Rs 120.12 (-1.37%), JPY Rs 0.58 per yen (-1.40%)."
+   "text": "Rupee in the week to 04 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 93.04 (+0.14%), EUR Rs 100.57 (-1.41%), GBP Rs 120.47 (-1.22%), JPY Rs 0.58 per yen (-0.79%)."
   },
   {
    "id": "F10",
    "topic": "rupee",
-   "text": "Rupee watch flagged no unusual daily moves in the week to 01 Dec 2026."
+   "text": "Rupee watch flagged 1 unusual daily moves in the week to 04 Dec 2026: USD +0.96% on 02 Dec (alert)."
   },
   {
    "id": "F11",
    "topic": "quality",
-   "text": "The rate feed is behind: latest rate is 01 Dec 2026, 5 business days before 2026-12-08."
+   "text": "The rate feed is behind: latest rate is 04 Dec 2026, 6 business days before 2026-12-14."
   }
  ],
- "written_by": "gemini-3.1-flash-lite",
+ "written_by": "gemini-3.7-flash",
  "provider": "Gemini",
  "dropped": [],
  "note": null,
