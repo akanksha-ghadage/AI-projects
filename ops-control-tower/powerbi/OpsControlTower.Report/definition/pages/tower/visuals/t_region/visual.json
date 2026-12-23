@@ -38,13 +38,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Late Sales"
                 }
               },
-              "queryRef": "Measures.Late Sales",
+              "queryRef": "_Measures.Late Sales",
               "nativeQueryRef": "Late Sales"
             }
           ]

@@ -1,4 +1,4 @@
-table Measures
+table _Measures
 	lineageTag: 85d89f2c-d574-53b2-941e-d3ddca995116
 
 	/// All orders, including cancelled.
@@ -107,7 +107,7 @@ table Measures
 
 		annotation SummarizationSetBy = Automatic
 
-	partition Measures = calculated
+	partition _Measures = calculated
 		mode: import
 		source = ```
 				{0}

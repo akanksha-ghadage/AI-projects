@@ -51,6 +51,8 @@ DIM_DATE_M = """let
 in
     AddMonth"""
 
+# "Measures" is a reserved table name: Power BI Desktop refuses to open the project with it.
+MEASURE_TABLE = "_Measures"
 SHIPPED = "fact_orders[is_cancelled] = 0"
 MEASURES = [
     ("Orders", "COUNTROWS ( fact_orders )", "#,0", "Orders", "All orders, including cancelled."),
@@ -113,7 +115,7 @@ def table_tmdl(table: str, cols, m: str) -> str:
 
 
 def measures_tmdl() -> str:
-    body = ["table Measures", f"\tlineageTag: {tag('Measures')}", ""]
+    body = [f"table {MEASURE_TABLE}", f"\tlineageTag: {tag('Measures')}", ""]
     for name, dax, fmt, folder, desc in MEASURES:
         body.append(f"\t/// {desc}")
         body.append(f"\tmeasure '{name}' = ```")
@@ -126,7 +128,7 @@ def measures_tmdl() -> str:
     body += ["\tcolumn Value", "\t\tisHidden", "\t\tformatString: 0", f"\t\tlineageTag: {tag('Measures', 'Value')}",
              "\t\tsummarizeBy: sum", "\t\tisNameInferred", "\t\tsourceColumn: [Value]", "",
              "\t\tannotation SummarizationSetBy = Automatic", "",
-             "\tpartition Measures = calculated", "\t\tmode: import", "\t\tsource = ```", "\t\t\t\t{0}", "\t\t\t\t```", ""]
+             f"\tpartition {MEASURE_TABLE} = calculated", "\t\tmode: import", "\t\tsource = ```", "\t\t\t\t{0}", "\t\t\t\t```", ""]
     return "\n".join(body)
 
 
@@ -140,7 +142,7 @@ def write_model(base_url: str) -> None:
         "metadata": {"type": "SemanticModel", "displayName": NAME},
         "config": {"version": "2.0", "logicalId": tag("semantic-model")}}, indent=2) + "\n")
     (d / "database.tmdl").write_text("database\n\tcompatibilityLevel: 1567\n\n")
-    tables = ["dim_date", *TABLES, "Measures"]
+    tables = ["dim_date", *TABLES, MEASURE_TABLE]
     model = ["model Model", "\tculture: en-US", "\tdefaultPowerBIDataSourceVersion: powerBI_V3",
              "\tdiscourageImplicitMeasures", "\tsourceQueryCulture: en-US", "\tdataAccessOptions",
              "\t\tlegacyRedirects", "\t\treturnErrorValuesAsNull", "",
@@ -158,7 +160,7 @@ def write_model(base_url: str) -> None:
     (d / "tables" / "dim_date.tmdl").write_text(table_tmdl("dim_date", [("date", T), ("month_start", T)], DIM_DATE_M))
     for t, cols in TABLES.items():
         (d / "tables" / f"{t}.tmdl").write_text(table_tmdl(t, cols, csv_m(t)))
-    (d / "tables" / "Measures.tmdl").write_text(measures_tmdl())
+    (d / "tables" / f"{MEASURE_TABLE}.tmdl").write_text(measures_tmdl())
 
 
 # ---------------------------------------------------------------- report
@@ -192,6 +194,17 @@ def in_filter(name, entity, prop, values):
             "howCreated": "User", "isHiddenInViewMode": False}
 
 
+def before_filter(name, entity, prop, day):
+    """Keep dates before day (yyyy-mm-dd)."""
+    column = {"Column": {"Expression": {"SourceRef": {"Source": "d"}}, "Property": prop}}
+    return {"name": name, "field": field(entity, prop), "type": "Advanced",
+            "filter": {"Version": 2, "From": [{"Name": "d", "Entity": entity, "Type": 0}],
+                       "Where": [{"Condition": {"Comparison": {
+                           "ComparisonKind": 3, "Left": column,
+                           "Right": {"Literal": {"Value": f"datetime'{day}T00:00:00'"}}}}}]},
+            "howCreated": "User", "isHiddenInViewMode": False}
+
+
 def title(text):
     return {"title": [{"properties": {"show": lit("true"), "text": lit(f"'{text}'")}}]}
 
@@ -221,11 +234,16 @@ def textbox(name, text, pos, size="20pt"):
 
 
 def card(name, measure, pos, filters=None, label=None):
-    return visual(name, "card", pos, {"Values": [proj("Measures", measure, True)]}, filters, label or measure)
+    # Whole numbers, not 55K; the title already names the card, so the label under the number is off.
+    objects = {"labels": [{"properties": {"labelDisplayUnits": lit("1D")}}],
+               "categoryLabels": [{"properties": {"show": lit("false")}}]}
+    return visual(name, "card", pos, {"Values": [proj(MEASURE_TABLE, measure, True)]}, filters, label or measure, objects)
 
 
-M = "Measures"
+M = MEASURE_TABLE
 TREND_ONLY = in_filter("f_comparable", "fact_orders", "comparable", ["1L"])
+# October 2017 has one comparable day (55 orders), which would draw a false jump at the end of the line.
+FULL_MONTHS = before_filter("f_full_months", "dim_date", "month_start", "2017-10-01")
 PAGES = [
     ("tower", "Control tower", [
         textbox("t_title", "Are we shipping on the day we promised?", (24, 16, 900, 48, 0)),
@@ -235,7 +253,7 @@ PAGES = [
         card("t_late_sales", "Late Sales", (972, 80, 284, 110, 3500), [TREND_ONLY], "Sales on late orders"),
         visual("t_trend", "lineChart", (24, 206, 700, 240, 4000),
                {"Category": [proj("dim_date", "month_start")], "Y": [proj(M, "On Time %", True)]},
-               [TREND_ONLY], "On-time rate by month"),
+               [TREND_ONLY, FULL_MONTHS], "On-time rate by month"),
         visual("t_mode", "clusteredBarChart", (24, 456, 700, 240, 5000),
                {"Category": [proj("fact_orders", "ship_mode")], "Y": [proj(M, "Late %", True)]},
                [TREND_ONLY], "Late share by shipping mode"),

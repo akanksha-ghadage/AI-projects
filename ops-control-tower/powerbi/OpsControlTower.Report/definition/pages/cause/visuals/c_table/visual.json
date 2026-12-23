@@ -34,13 +34,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Shipped Orders"
                 }
               },
-              "queryRef": "Measures.Shipped Orders",
+              "queryRef": "_Measures.Shipped Orders",
               "nativeQueryRef": "Shipped Orders"
             },
             {
@@ -48,13 +48,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Avg Promised Days"
                 }
               },
-              "queryRef": "Measures.Avg Promised Days",
+              "queryRef": "_Measures.Avg Promised Days",
               "nativeQueryRef": "Avg Promised Days"
             },
             {
@@ -62,13 +62,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Avg Shipping Days"
                 }
               },
-              "queryRef": "Measures.Avg Shipping Days",
+              "queryRef": "_Measures.Avg Shipping Days",
               "nativeQueryRef": "Avg Shipping Days"
             },
             {
@@ -76,13 +76,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Late %"
                 }
               },
-              "queryRef": "Measures.Late %",
+              "queryRef": "_Measures.Late %",
               "nativeQueryRef": "Late %"
             },
             {
@@ -90,13 +90,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Late Sales"
                 }
               },
-              "queryRef": "Measures.Late Sales",
+              "queryRef": "_Measures.Late Sales",
               "nativeQueryRef": "Late Sales"
             }
           ]

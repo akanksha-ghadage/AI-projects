@@ -38,13 +38,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Measures"
+                      "Entity": "_Measures"
                     }
                   },
                   "Property": "Late % at Promise"
                 }
               },
-              "queryRef": "Measures.Late % at Promise",
+              "queryRef": "_Measures.Late % at Promise",
               "nativeQueryRef": "Late % at Promise"
             }
           ]
