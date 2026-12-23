@@ -1,0 +1,37 @@
+table dim_date
+	lineageTag: 1bd07127-6565-51b8-afac-1a66159eb1cd
+
+	column date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: b1dee125-a768-5ca7-aca4-e2b8e4f85b1a
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column month_start
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: d38af953-b30a-589b-a2f3-204bcbdf5f35
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Days = List.Dates(#date(2015, 1, 1), Duration.Days(#date(2018, 2, 28) - #date(2015, 1, 1)) + 1, #duration(1, 0, 0, 0)),
+				    AsTable = Table.FromList(Days, Splitter.SplitByNothing(), {"date"}),
+				    Typed = Table.TransformColumnTypes(AsTable, {{"date", type date}}),
+				    AddMonth = Table.AddColumn(Typed, "month_start", each Date.StartOfMonth([date]), type date)
+				in
+				    AddMonth
+
+	annotation PBI_ResultType = Table

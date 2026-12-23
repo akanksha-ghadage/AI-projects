@@ -1,0 +1,5 @@
+ship_mode,promised_days,orders,avg_actual_days,min_days,max_days,late_rate,late_net_sales
+First Class,1,8371,2.0,2,2,1.0,4529239.59
+Second Class,2,10685,4.0,2,6,0.7994,4581439.4
+Same Day,0,2966,0.48,0,1,0.4781,746222.27
+Standard Class,4,32887,3.99,2,6,0.3985,7007664.5

@@ -1,0 +1,14 @@
+id,severity,rule,failing
+C01,FAIL,Order lines lost or added between raw and model,0
+C02,FAIL,Duplicate order line ids,0
+C03,FAIL,Orders whose net sales differ from the sum of their lines,0
+C04,FAIL,"Orders with more than one mode, date or status across lines",0
+C05,FAIL,Lines where gross sales minus discount is not net sales,0
+C06,FAIL,Orders shipped before they were placed,0
+C07,FAIL,Recorded shipping days differ from the two dates,0
+C08,FAIL,Source late flag disagrees with the rebuilt late flag,0
+C09,FAIL,Cancelled shipping does not match cancelled or suspected fraud status,0
+W01,WARN,"No stock information: every product has the same status, so stock-outs cannot be measured",180519
+W02,WARN,"Orders after 1 Oct 2017 (one line each, new product mix), left out of trends",8346
+W03,WARN,Orders shipped while payment is still marked pending,14382
+W04,WARN,Order lines sold at a loss,33784

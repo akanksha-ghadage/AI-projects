@@ -1,0 +1,114 @@
+table Measures
+	lineageTag: 85d89f2c-d574-53b2-941e-d3ddca995116
+
+	/// All orders, including cancelled.
+	measure 'Orders' = ```
+			COUNTROWS ( fact_orders )
+			```
+		formatString: #,0
+		displayFolder: Orders
+		lineageTag: b9d3ec3c-3887-5cbb-958e-4ad08708f6c3
+
+	/// Orders that were not cancelled.
+	measure 'Shipped Orders' = ```
+			CALCULATE ( [Orders], fact_orders[is_cancelled] = 0 )
+			```
+		formatString: #,0
+		displayFolder: Delivery
+		lineageTag: c3301b44-0514-594b-a65d-4c3a394a1a83
+
+	/// Shipped orders that missed the promised date.
+	measure 'Late Orders' = ```
+			CALCULATE ( SUM ( fact_orders[is_late] ), fact_orders[is_cancelled] = 0 )
+			```
+		formatString: #,0
+		displayFolder: Delivery
+		lineageTag: a787fa0b-e1c7-5ead-bf91-d08d14d34972
+
+	/// Share of shipped orders that met the promise.
+	measure 'On Time %' = ```
+			DIVIDE ( [Shipped Orders] - [Late Orders], [Shipped Orders] )
+			```
+		formatString: 0.0%
+		displayFolder: Delivery
+		lineageTag: 69c4722e-4403-5dbf-847c-c12fc4e2d57b
+
+	/// Share of shipped orders that missed the promise.
+	measure 'Late %' = ```
+			DIVIDE ( [Late Orders], [Shipped Orders] )
+			```
+		formatString: 0.0%
+		displayFolder: Delivery
+		lineageTag: 70dbf1e7-765c-5be6-a23a-464caadceed4
+
+	/// Net sales on late orders.
+	measure 'Late Sales' = ```
+			CALCULATE ( SUM ( fact_orders[net_sales] ), fact_orders[is_cancelled] = 0, fact_orders[is_late] = 1 )
+			```
+		formatString: #,0
+		displayFolder: Delivery
+		lineageTag: 1ebec3ee-2da9-59fc-9017-63f57d60b02d
+
+	/// Average days from order to shipment.
+	measure 'Avg Shipping Days' = ```
+			CALCULATE ( AVERAGE ( fact_orders[actual_days] ), fact_orders[is_cancelled] = 0 )
+			```
+		formatString: 0.0
+		displayFolder: Delivery
+		lineageTag: 102fcf5f-4034-5bf0-ab6c-c2ee0320d0b7
+
+	/// Average days promised.
+	measure 'Avg Promised Days' = ```
+			CALCULATE ( AVERAGE ( fact_orders[promised_days] ), fact_orders[is_cancelled] = 0 )
+			```
+		formatString: 0.0
+		displayFolder: Delivery
+		lineageTag: 9e303051-890d-51a5-8d11-35ce766a1d41
+
+	/// Sales after discount.
+	measure 'Net Sales' = ```
+			SUM ( fact_order_lines[net_sales] )
+			```
+		formatString: #,0
+		displayFolder: Money
+		lineageTag: b877dba8-b006-5804-b1ce-f3f7ad1261e8
+
+	/// Profit on the lines.
+	measure 'Profit' = ```
+			SUM ( fact_order_lines[profit] )
+			```
+		formatString: #,0
+		displayFolder: Money
+		lineageTag: b3ed31b1-1205-5cad-b8f4-a9334401e83e
+
+	/// Late share if this mode promised this many days.
+	measure 'Late % at Promise' = ```
+			AVERAGE ( mart_promise[late_rate] )
+			```
+		formatString: 0%
+		displayFolder: Root cause
+		lineageTag: 6cda94d6-1b8e-5adf-8ee5-f44614efd71b
+
+	/// Late share of Same Day orders by order time.
+	measure 'Same Day Late %' = ```
+			AVERAGE ( mart_same_day_cutoff[late_rate] )
+			```
+		formatString: 0%
+		displayFolder: Root cause
+		lineageTag: f5a8cb1c-614e-592c-895d-dda1b4332ed4
+
+	column Value
+		isHidden
+		formatString: 0
+		lineageTag: 304e30b3-2d62-5c00-9d09-dafb53b3776c
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Measures = calculated
+		mode: import
+		source = ```
+				{0}
+				```

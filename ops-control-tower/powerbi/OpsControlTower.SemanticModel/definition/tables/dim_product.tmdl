@@ -1,0 +1,47 @@
+table dim_product
+	lineageTag: bb679209-90b7-5bb0-97ae-a328beeaf69e
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 0ddb8005-b0b4-5601-a0c3-26e67f7680ff
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_name
+		dataType: string
+		lineageTag: 3bfbe91a-6a1c-5325-adbd-a5dc124f92b5
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: 4dd0ca6d-d100-50eb-8f8b-0f09e1bae4f6
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	column department
+		dataType: string
+		lineageTag: 3e2cc91c-496a-58c5-9adb-f545371247a5
+		summarizeBy: none
+		sourceColumn: department
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/dim_product.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"product_id", Int64.Type}, {"product_name", type text}, {"category", type text}, {"department", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

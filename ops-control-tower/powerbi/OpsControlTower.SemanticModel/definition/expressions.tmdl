@@ -1,0 +1,5 @@
+expression BaseUrl = "https://raw.githubusercontent.com/akanksha-ghadage/AI-projects/main/ops-control-tower/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 6cc1ad89-68d5-5073-bc4d-a1b380a56dea
+
+	annotation PBI_ResultType = Text
+

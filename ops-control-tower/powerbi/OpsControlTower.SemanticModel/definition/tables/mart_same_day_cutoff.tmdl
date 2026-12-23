@@ -1,0 +1,40 @@
+table mart_same_day_cutoff
+	lineageTag: 4d9cc755-80b4-5292-a006-a111299bb9c8
+
+	column ordered
+		dataType: string
+		lineageTag: 9393a663-82ad-5bf2-b4bf-f37ca829234e
+		summarizeBy: none
+		sourceColumn: ordered
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders
+		dataType: int64
+		formatString: 0
+		lineageTag: c3280696-8bd5-525f-b142-dd3333a80e73
+		summarizeBy: none
+		sourceColumn: orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column late_rate
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ed80def8-4be9-5d0b-a0a7-3c2461c88e83
+		summarizeBy: none
+		sourceColumn: late_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	partition mart_same_day_cutoff = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/mart_same_day_cutoff.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ordered", type text}, {"orders", Int64.Type}, {"late_rate", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

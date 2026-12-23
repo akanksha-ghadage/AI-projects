@@ -1,0 +1,86 @@
+table fact_order_lines
+	lineageTag: 2fd5625f-2c40-505d-8948-59241ee289c7
+
+	column line_id
+		dataType: int64
+		formatString: 0
+		lineageTag: c8f19820-a7a6-568a-8a43-ad40b0eb1d1d
+		summarizeBy: none
+		sourceColumn: line_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 359a8f9f-40ab-51f5-8892-3b23e426db0c
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e40fe1e1-7d5d-5c02-81da-4d620cae5b38
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: de6d1f5d-7107-5dab-9053-8a87fedb83a2
+		summarizeBy: none
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column gross_sales
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ab31415f-389b-59d8-a175-897db46cfcca
+		summarizeBy: none
+		sourceColumn: gross_sales
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: b48a5787-8d45-59dd-8f15-867adc8fb168
+		summarizeBy: none
+		sourceColumn: discount
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_sales
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 6e8381a6-8a81-504e-8562-af2f6bf27809
+		summarizeBy: none
+		sourceColumn: net_sales
+
+		annotation SummarizationSetBy = Automatic
+
+	column profit
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 7a595912-f0d2-5db0-8ea7-e80a3b6422ba
+		summarizeBy: none
+		sourceColumn: profit
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_order_lines = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/fact_order_lines.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"line_id", Int64.Type}, {"order_id", Int64.Type}, {"product_id", Int64.Type}, {"quantity", Int64.Type}, {"gross_sales", type number}, {"discount", type number}, {"net_sales", type number}, {"profit", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

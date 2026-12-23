@@ -1,0 +1,30 @@
+-- One row per order line. Customer names, emails, passwords and streets are not loaded.
+CREATE OR REPLACE TABLE stg_order_lines AS
+SELECT
+    "Order Item Id"                                   AS line_id,
+    "Order Id"                                        AS order_id,
+    "Customer Id"                                     AS customer_id,
+    strptime("order date (DateOrders)", '%-m/%-d/%Y %-H:%M')    AS order_ts,
+    strptime("shipping date (DateOrders)", '%-m/%-d/%Y %-H:%M') AS ship_ts,
+    "Shipping Mode"                                   AS ship_mode,
+    "Days for shipment (scheduled)"                   AS promised_days,
+    "Days for shipping (real)"                        AS actual_days,
+    "Delivery Status"                                 AS delivery_status,
+    "Late_delivery_risk"                              AS source_late_flag,
+    "Order Status"                                    AS order_status,
+    "Market"                                          AS market,
+    "Order Region"                                    AS region,
+    "Order Country"                                   AS country,
+    "Customer Segment"                                AS segment,
+    "Product Card Id"                                 AS product_id,
+    trim("Product Name")                              AS product_name,
+    "Category Name"                                   AS category,
+    "Department Name"                                 AS department,
+    "Product Status"                                  AS product_status,
+    "Order Item Quantity"                             AS quantity,
+    "Sales"                                           AS gross_sales,
+    "Order Item Discount"                             AS discount,
+    "Order Item Total"                                AS net_sales,
+    "Order Profit Per Order"                          AS profit
+FROM read_csv('${raw}', header = true, sample_size = -1,
+              types = {'order date (DateOrders)': 'VARCHAR', 'shipping date (DateOrders)': 'VARCHAR'});

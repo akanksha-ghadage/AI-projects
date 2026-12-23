@@ -1,0 +1,40 @@
+table mart_promise
+	lineageTag: c62cda9b-9c5b-5d4c-ac29-91beeb4f0720
+
+	column ship_mode
+		dataType: string
+		lineageTag: 8c3550ab-3ead-5ee3-8b94-f4b738d64466
+		summarizeBy: none
+		sourceColumn: ship_mode
+
+		annotation SummarizationSetBy = Automatic
+
+	column promise_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 4bfde720-97f8-5d3b-a6b4-89f0f2056c3c
+		summarizeBy: none
+		sourceColumn: promise_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column late_rate
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10dd0eee-d5e6-530d-8676-4324417b6032
+		summarizeBy: none
+		sourceColumn: late_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	partition mart_promise = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/mart_promise.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ship_mode", type text}, {"promise_days", Int64.Type}, {"late_rate", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
