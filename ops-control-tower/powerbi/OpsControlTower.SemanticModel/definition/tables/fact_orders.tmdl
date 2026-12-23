@@ -1,0 +1,193 @@
+table fact_orders
+	lineageTag: 56e85884-3181-5142-bd6f-64b4631ec8ba
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e97edfc0-9e19-577c-b85b-5a3047ab10cd
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 17afc514-052e-58b8-aed2-be8ec0ae5e7e
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_ts
+		dataType: string
+		lineageTag: 4d6a88a1-d94d-5b90-9378-00e1153fd38c
+		summarizeBy: none
+		sourceColumn: order_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: a6afedca-4694-51f0-b890-468ad33ac6b3
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ship_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: ff40ef47-b30c-573d-b58c-10eac69dd922
+		summarizeBy: none
+		sourceColumn: ship_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column promised_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 224787a1-379c-5401-a9ce-ae8f18f22f81
+		summarizeBy: none
+		sourceColumn: promised_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ship_mode
+		dataType: string
+		lineageTag: d1f29566-2224-5b93-a97a-daf50ff92079
+		summarizeBy: none
+		sourceColumn: ship_mode
+
+		annotation SummarizationSetBy = Automatic
+
+	column promised_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 9eb1e091-8091-5448-a2f4-7e7562403ac0
+		summarizeBy: none
+		sourceColumn: promised_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 6db98690-2b22-5f95-8ae9-bca88333a387
+		summarizeBy: none
+		sourceColumn: actual_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_status
+		dataType: string
+		lineageTag: 9a7d9fe6-f2b3-5eff-9615-40bca4931e9e
+		summarizeBy: none
+		sourceColumn: order_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column market
+		dataType: string
+		lineageTag: 45bc4a0b-83c6-5079-bf7f-e54ab7319ef5
+		summarizeBy: none
+		sourceColumn: market
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 3d964438-13be-5e3f-b8bf-29206b7ae84b
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		lineageTag: 62378de6-547c-54df-92a4-14aaba1534af
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 49882d3b-917e-5804-9f21-26a7bfb53df1
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_cancelled
+		dataType: int64
+		formatString: 0
+		lineageTag: a8cd586e-3b2a-5dc4-a34d-e968aefa96e8
+		summarizeBy: none
+		sourceColumn: is_cancelled
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_late
+		dataType: int64
+		formatString: 0
+		lineageTag: 84440701-a20f-5598-b4b2-1c35fde84476
+		summarizeBy: none
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column comparable
+		dataType: int64
+		formatString: 0
+		lineageTag: e1f368c9-6e7a-593a-948c-c0c9b8a70cf3
+		summarizeBy: none
+		sourceColumn: comparable
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 650a1bd0-0980-5ed2-b6a4-fea497853dca
+		summarizeBy: none
+		sourceColumn: line_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_sales
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 68c2e990-a73d-513e-9ed8-10965dbcd2c7
+		summarizeBy: none
+		sourceColumn: net_sales
+
+		annotation SummarizationSetBy = Automatic
+
+	column profit
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 4c1b9a1c-1a75-5c31-ac89-c8da747316fb
+		summarizeBy: none
+		sourceColumn: profit
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/fact_orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_id", Int64.Type}, {"customer_id", Int64.Type}, {"order_ts", type text}, {"order_date", type date}, {"ship_date", type date}, {"promised_date", type date}, {"ship_mode", type text}, {"promised_days", Int64.Type}, {"actual_days", Int64.Type}, {"order_status", type text}, {"market", type text}, {"region", type text}, {"country", type text}, {"segment", type text}, {"is_cancelled", Int64.Type}, {"is_late", Int64.Type}, {"comparable", Int64.Type}, {"line_count", Int64.Type}, {"net_sales", type number}, {"profit", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

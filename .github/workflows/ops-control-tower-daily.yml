@@ -1,0 +1,34 @@
+name: Ops control tower (daily order check)
+
+# Replays one day of order history each morning and writes the overdue list to the run summary.
+on:
+  schedule:
+    - cron: "0 3 * * *"   # 08:30 India time
+  push:
+    branches: [main]
+    paths:
+      - "ops-control-tower/**"
+      - ".github/workflows/ops-control-tower-daily.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ops-control-tower
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      - run: python src/daily_check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order-exceptions
+          path: ops-control-tower/reports/daily/

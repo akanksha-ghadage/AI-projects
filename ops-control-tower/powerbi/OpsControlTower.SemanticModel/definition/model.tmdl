@@ -1,0 +1,21 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["BaseUrl", "dim_date", "fact_orders", "fact_order_lines", "dim_product", "mart_promise", "mart_same_day_cutoff", "dq_checks"]
+
+ref table dim_date
+ref table fact_orders
+ref table fact_order_lines
+ref table dim_product
+ref table mart_promise
+ref table mart_same_day_cutoff
+ref table dq_checks
+ref table Measures

@@ -1,0 +1,24 @@
+market,region,orders,late_rate,net_sales
+Africa,Central Africa,533,0.6004,282261.69
+Africa,East Africa,589,0.5908,326530.04
+USCA,South of  USA ,1280,0.5883,673490.43
+Pacific Asia,West Asia,1935,0.585,1009425.9
+Europe,Western Europe,8063,0.5835,4451717.14
+Pacific Asia,South Asia,2131,0.5809,1126209.46
+Europe,Eastern Europe,1246,0.5803,672090.94
+Pacific Asia,Southeast Asia,2500,0.5792,1327618.32
+USCA,US Center ,1852,0.5783,995156.92
+USCA,East of USA,2219,0.575,1179786.02
+LATAM,Central America,9001,0.5728,4884996.0
+USCA,West of USA ,2536,0.5722,1339329.51
+Africa,North Africa,1013,0.5706,547332.81
+LATAM,South America,4738,0.569,2528275.09
+Pacific Asia,Eastern Asia,1919,0.5685,1010394.07
+Pacific Asia,Central Asia,180,0.5667,95558.48
+Pacific Asia,Oceania,2808,0.5662,1484206.02
+Africa,Southern Africa,380,0.5632,194755.68
+Europe,Southern Europe,2849,0.5623,1541375.95
+Europe,Northern Europe,2997,0.5599,1628290.15
+LATAM,Caribbean,2675,0.5559,1416575.98
+Africa,West Africa,1174,0.5332,631299.63
+USCA,Canada,291,0.5258,159215.51

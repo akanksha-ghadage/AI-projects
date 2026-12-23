@@ -1,0 +1,47 @@
+table dq_checks
+	lineageTag: 628969c7-148c-55ff-af69-5834bbfce2f6
+
+	column id
+		dataType: string
+		lineageTag: c5918648-8650-5f26-a098-bd917394335f
+		summarizeBy: none
+		sourceColumn: id
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity
+		dataType: string
+		lineageTag: cf2c4814-f3cc-5803-9be1-1abd31a36e8f
+		summarizeBy: none
+		sourceColumn: severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule
+		dataType: string
+		lineageTag: 23150021-b6a3-5c1d-9d30-f5f1a163a586
+		summarizeBy: none
+		sourceColumn: rule
+
+		annotation SummarizationSetBy = Automatic
+
+	column failing
+		dataType: int64
+		formatString: 0
+		lineageTag: 9edf9cc6-c619-5b9b-bee7-352c2e7c763e
+		summarizeBy: none
+		sourceColumn: failing
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dq_checks = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/dq_checks.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"id", type text}, {"severity", type text}, {"rule", type text}, {"failing", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

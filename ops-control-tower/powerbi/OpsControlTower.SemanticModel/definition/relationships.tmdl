@@ -1,0 +1,12 @@
+relationship a4964a36-2fcb-582e-b446-077eb91de226
+	fromColumn: fact_orders.order_date
+	toColumn: dim_date.date
+
+relationship 82056b88-4ce6-5448-871c-8e0a7f526670
+	fromColumn: fact_order_lines.order_id
+	toColumn: fact_orders.order_id
+
+relationship 85a65b09-aa83-5130-9f90-1e03eeecee50
+	fromColumn: fact_order_lines.product_id
+	toColumn: dim_product.product_id
+
