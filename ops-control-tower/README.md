@@ -5,6 +5,8 @@
 **Answer:** no. 57% of 54,909 shipped orders were late. The cause is the promise itself, not one
 region or customer type: in every shipping mode, the promise is shorter than many orders take.
 
+![Power BI control tower page: 54,909 orders shipped, 42.7% on time, 31,438 late](docs/screenshots/tower.png)
+
 | Ship mode | Promised days | Average actual days | Late | What to change |
 |---|---|---|---|---|
 | First Class | 1 | 2.0 (always 2) | 100% | Promise 2 days |
