@@ -66,7 +66,3 @@ python telegram_experiment/analyze.py telegram_experiment/example_send_log_SIMUL
 ```
 
 On 300 simulated subscribers the primary metric comes out **not significant (p = 0.15)**, even though B really is better. The power section of the output explains why: this sample could only detect changes of about 14 pp. That is exactly the point of this bonus experiment.
-
-## Interview answer (once real data is in)
-
-> "I A/B tested two alert formats on my own Telegram bot. Before starting I calculated that with about N subscribers I could only detect a change of about X points, so I set the expectation that a null result would be inconclusive, not a 'no difference'. The result was ___. I would ship / not ship B because ___, and to get a definitive answer I'd need about 1,400 subscribers or a bolder variant."
