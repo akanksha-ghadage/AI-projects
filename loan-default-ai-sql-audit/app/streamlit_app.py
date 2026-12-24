@@ -12,8 +12,11 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.charts import calibration_chart, capture_chart, error_chart, history_chart, risk_matrix, segment_chart
-from src.explorer import ALL_DELAYS, ALL_LIMITS, GROUPS, cohort_sql, cohort_totals, review_totals, select_cohorts
+from app.charts import calibration_chart, call_chart, capture_chart, error_chart, history_chart, risk_matrix, segment_chart
+from src.explorer import (
+    ALL_DELAYS, ALL_LIMITS, CALL_ORDERS, GROUPS, calls_worth_making, cohort_sql, cohort_totals, review_totals,
+    select_cohorts,
+)
 from src.llm import Model, ModelError, extract_sql
 from src.public_demo import RELATIONS, SCHEMA, build_aggregate_db, reserve_question
 from src.query import QueryError, run_query
@@ -86,7 +89,7 @@ def hero(portfolio):
           <div>
             <div class="credit-context">Taiwan credit cards · April–September 2005</div>
             <h1 id="credit-risk-lab">Credit Risk Lab</h1>
-            <p class="credit-intro">Explore which repayment patterns preceded default, how well a risk score ranked accounts, and where AI-written SQL went wrong.</p>
+            <p class="credit-intro">See which customers a bank should call first, which repayment patterns came before default, and where AI-written SQL went wrong.</p>
           </div>
           <div class="credit-reference">
             <strong>{rate(portfolio.default_rate)}</strong>
@@ -174,12 +177,93 @@ def risk_dashboard(portfolio):
         st.caption("These charts show the full portfolio. The dashed line marks its October default rate.")
 
 
+def money(value):
+    return f"NT${value / 1e6:.1f}m"
+
+
+def call_page():
+    st.header("Who should the bank call first?")
+    st.write(
+        "A collections team can only make so many calls. Most risk scores sort customers by chance of default. "
+        "This page sorts them by **risk × balance** (chance of default times the amount they owe), then checks which "
+        "list reached more of the money that went unpaid."
+    )
+    curves = get_csv("call_curves")
+    summary = get_json(DATA_PATH / "calls.json")
+    calls = st.slider("Calls the team can make", min_value=25, max_value=3000, step=25, value=750, key="calls",
+                      help=f"Out of {summary['holdout_accounts']:,} customers the model had never seen.")
+    now = curves[curves["calls"] == calls].set_index("order")
+    best, risk = now.loc["risk_x_balance"], now.loc["risk"]
+    cards = st.columns(4)
+    cards[0].metric("Balance reached", f"{best.share_unpaid:.0%}", help="Share of the unpaid balance reached when calling by risk × balance.")
+    cards[1].metric("Riskiest first", f"{risk.share_unpaid:.0%}")
+    cards[2].metric("Extra balance reached", money(best.unpaid_reached - risk.unpaid_reached))
+    cards[3].metric("Defaulters reached", f"{int(best.defaults_reached):,}",
+                    delta=f"{int(best.defaults_reached - risk.defaults_reached):+,} vs riskiest first", delta_color="off",
+                    help="Calling by balance reaches fewer defaulters, but they owe more.")
+
+    left, right = st.columns([1.5, 1], gap="large")
+    with left:
+        with st.container(border=True):
+            st.subheader("Same number of calls, four ways to order them")
+            st.altair_chart(call_chart(curves[curves["calls"] <= 3000], CALL_ORDERS, calls), width="stretch")
+    with right:
+        with st.container(border=True):
+            st.subheader("Why the order changes")
+            st.markdown(
+                "Two made-up customers:\n\n"
+                "| | Asha | Ravi |\n|---|---|---|\n| Chance of default | 70% | 30% |\n"
+                "| Balance | NT$5,000 | NT$200,000 |\n| **Risk × balance** | **NT$3,500** | **NT$60,000** |\n\n"
+                "Asha is riskier, but Ravi has far more money at stake. Ravi gets the first call."
+            )
+            low, high = summary["ten_other_splits"]["risk_x_balance"]
+            st.caption(
+                f"With 750 calls, this order beat the other three in {summary['split_wins']} of 10 repeat tests. "
+                f"It reached {low:.0%} to {high:.0%} of unpaid balance."
+            )
+
+    st.subheader("How many calls are worth making?")
+    st.write("Enter your own numbers. The rule keeps calling while the expected saving is more than the cost of the call.")
+    inputs = st.columns(2)
+    cost = inputs[0].number_input("Cost of one call (NT$)", min_value=10, max_value=5000, value=500, step=10)
+    saved = inputs[1].slider("Share of the unpaid balance one call saves", min_value=1, max_value=30, value=5, key="saved",
+                             format="%d%%") / 100
+    worth = calls_worth_making(curves, cost, saved)
+    result = st.columns(3)
+    result[0].metric("Calls to make", f"{worth['calls']:,}")
+    result[1].metric("Saved, minus call costs", money(worth["net"]))
+    result[2].metric("Same calls, riskiest first", money(worth["net_risk_order"]))
+    st.caption("The dataset has no record of calls, so the share a call saves is your assumption, not a finding.")
+
+    with st.expander("Is the list even across men, women and age groups?"):
+        st.dataframe(
+            get_csv("call_groups")[["group", "accounts", "default_rate", "share_called", "unpaid_reached"]],
+            hide_index=True, width="stretch",
+            column_config={
+                "group": "Group", "accounts": "Customers",
+                "default_rate": st.column_config.NumberColumn("Defaulted", format="percent"),
+                "share_called": st.column_config.NumberColumn("Called (750 calls)", format="percent"),
+                "unpaid_reached": st.column_config.NumberColumn("Unpaid balance reached", format="percent"),
+            },
+        )
+        st.write(
+            "The model never sees sex or age. The list still reaches less of the unpaid balance for customers "
+            "under 30 (52%) than for those aged 30 to 39 (66%). A bank should look into that before using it."
+        )
+    with st.expander("What this can't tell you"):
+        st.markdown(
+            "- **It shows money reached, not money saved.** Nobody was called in this data.\n"
+            "- **It is old and from one place:** Taiwan credit cards, 2005. A bank would need to retest it on its own customers.\n"
+            "- **It is for offering help early,** such as a payment plan. It should not be used to refuse credit."
+        )
+
+
 def model_page():
     st.header("Risk review queue")
     scores = get_csv("deciles")
     metrics = get_json(DATA_PATH / "model.json")
     review_share = st.slider(
-        "Share of the holdout to review", min_value=10, max_value=100, step=10, value=10,
+        "Share of the holdout to review", min_value=10, max_value=100, step=10, value=10, key="review_share",
         format="%d%%", help="The queue starts with the highest model scores and adds one risk decile at a time.",
     )
     count, defaults, queue_rate, capture = review_totals(scores, review_share)
@@ -389,7 +473,11 @@ def audit_page():
 
 portfolio = get_csv("portfolio").iloc[0]
 hero(portfolio)
-risk_tab, model_tab, ask_tab, audit_tab = st.tabs(["Portfolio", "Risk review", "Ask the data", "SQL audit"])
+call_tab, risk_tab, model_tab, ask_tab, audit_tab = st.tabs(
+    ["Call list", "Portfolio", "Risk review", "Ask the data", "SQL audit"]
+)
+with call_tab:
+    call_page()
 with risk_tab:
     risk_dashboard(portfolio)
 with model_tab:
