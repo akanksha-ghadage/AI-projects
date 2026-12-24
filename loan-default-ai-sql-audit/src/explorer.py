@@ -54,3 +54,28 @@ def cohort_sql(group, limit_band=ALL_LIMITS, delay_band=ALL_DELAYS):
     if column:
         query += f"\nGROUP BY {column}\nORDER BY default_rate DESC, {column}"
     return query
+
+
+CALL_ORDERS = {
+    "risk_x_balance": "Risk × balance",
+    "late_then_balance": "Late, by balance",
+    "balance": "Biggest balance",
+    "risk": "Riskiest first",
+}
+
+
+def calls_worth_making(curves, cost, saved):
+    """Stop when the next customer's expected saving falls below the cost of calling them.
+
+    The stopping point uses predictions only. The outcomes are used afterwards to score it.
+    """
+    ranked = curves[curves["order"] == "risk_x_balance"].sort_values("calls")
+    below = ranked[ranked["next_expected"] * saved < cost]
+    row = below.iloc[0]
+    calls = int(row["calls"])
+    risk = curves[(curves["order"] == "risk") & (curves["calls"] == calls)].iloc[0]
+    return {
+        "calls": calls,
+        "net": float(row["unpaid_reached"] * saved - calls * cost),
+        "net_risk_order": float(risk["unpaid_reached"] * saved - calls * cost),
+    }

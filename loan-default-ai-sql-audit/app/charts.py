@@ -153,3 +153,30 @@ def error_chart(counts):
             tooltip=["Error type", "Phase", "Questions"],
         ).properties(height=265)
     )
+
+
+def call_chart(curves, labels, calls):
+    order = list(labels.values())
+    frame = curves.assign(way=curves["order"].map(labels))
+    color = alt.Color("way:N", sort=order, scale=alt.Scale(domain=order, range=[TEAL, BLUE, "#8a7a3c", RUST]),
+                      legend=alt.Legend(title=None, orient="top", columns=2, labelLimit=260, symbolStrokeWidth=3))
+    base = alt.Chart(frame).encode(
+        x=alt.X("calls:Q", title="Calls made", axis=alt.Axis(format=",d", tickCount=6)),
+        y=alt.Y("share_unpaid:Q", title="Unpaid balance reached", axis=alt.Axis(format=".0%", tickCount=5),
+                scale=alt.Scale(domain=[0, 1])),
+        color=color,
+    )
+    lines = base.mark_line().encode(
+        strokeWidth=alt.condition(alt.datum.way == order[0], alt.value(3.5), alt.value(2)),
+    )
+    chosen = frame[frame["calls"] == calls]
+    points = base.transform_filter(alt.datum.calls == calls).mark_point(filled=True, size=80, opacity=1).encode(
+        tooltip=[
+            alt.Tooltip("way:N", title="Order"),
+            alt.Tooltip("calls:Q", title="Calls", format=","),
+            alt.Tooltip("share_unpaid:Q", title="Unpaid balance reached", format=".1%"),
+            alt.Tooltip("defaults_reached:Q", title="Defaulters reached", format=","),
+        ],
+    )
+    marker = alt.Chart(chosen.head(1)).mark_rule(color=MUTED, strokeDash=[4, 4]).encode(x="calls:Q")
+    return format_chart((marker + lines + points).properties(height=330))

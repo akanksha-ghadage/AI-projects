@@ -132,7 +132,7 @@ def test_streamlit_interactions(monkeypatch):
     assert {"1,209", "739", "61.12%"} <= {metric.value for metric in at.metric}
 
     next(button for button in at.button if button.label == "Reset filters").click()
-    at.slider[0].set_value(30).run(timeout=15)
+    at.slider(key="review_share").set_value(30).run(timeout=15)
     assert not at.exception
     assert {"30,000", "2,250", "996 of 1,659"} <= {metric.value for metric in at.metric}
 
