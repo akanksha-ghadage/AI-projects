@@ -1,29 +1,29 @@
 {
- "week_ending": "2026-12-20",
- "headline": "Indian Bank Credit Growth and Weekly Rupee Movements",
+ "week_ending": "2026-12-27",
+ "headline": "Indian Bank Credit and Rupee Weekly Brief",
  "bullets": [
   {
-   "text": "Bank credit reached Rs 231.8 lakh crore in October 2026, marking a 19.5% year on year increase.",
+   "text": "Bank credit reached Rs 231.8 lakh crore in October 2026, growing 19.5% year on year.",
    "facts": [
     "F1"
    ]
   },
   {
-   "text": "Services led sector growth at 24.3%, while personal loans grew at the slowest pace of 15.1%.",
+   "text": "Services was the fastest-growing sector at 24.3%, while personal loans grew slowest at 15.1% in October 2026.",
    "facts": [
     "F2"
    ]
   },
   {
-   "text": "In the week ending 10 Dec 2026, the rupee was USD Rs 92.71, EUR Rs 100.90, GBP Rs 120.88, and JPY Rs 0.58.",
+   "text": "Loans against gold jewellery grew 73.0% year on year in October 2026.",
    "facts": [
-    "F9"
+    "F4"
    ]
   },
   {
-   "text": "The gross NPA ratio for all scheduled commercial banks stood at 2.2% at end-March 2025.",
+   "text": "The rupee weakened against the JPY by 0.05% but strengthened against the USD, EUR, and GBP in the week to 18 Dec 2026.",
    "facts": [
-    "F6"
+    "F9"
    ]
   }
  ],
@@ -71,20 +71,20 @@
   {
    "id": "F9",
    "topic": "rupee",
-   "text": "Rupee in the week to 10 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.71 (-0.16%), EUR Rs 100.90 (+0.43%), GBP Rs 120.88 (+0.41%), JPY Rs 0.58 per yen (-0.14%)."
+   "text": "Rupee in the week to 18 Dec 2026 (FBIL rate, change over the week; plus means the rupee weakened): USD Rs 92.37 (-0.36%), EUR Rs 99.20 (-0.68%), GBP Rs 118.35 (-1.10%), JPY Rs 0.57 per yen (+0.05%)."
   },
   {
    "id": "F10",
    "topic": "rupee",
-   "text": "Rupee watch flagged no unusual daily moves in the week to 10 Dec 2026."
+   "text": "Rupee watch flagged no unusual daily moves in the week to 18 Dec 2026."
   },
   {
    "id": "F11",
    "topic": "quality",
-   "text": "The rate feed is behind: latest rate is 10 Dec 2026, 7 business days before 2026-12-21."
+   "text": "The rate feed is behind: latest rate is 18 Dec 2026, 6 business days before 2026-12-28."
   }
  ],
- "written_by": "gemini-3.1-flash-lite",
+ "written_by": "gemini-3.6-flash",
  "provider": "Gemini",
  "dropped": [],
  "note": null,
