@@ -19,7 +19,7 @@ from src.assistant import PROMPT_VERSION, PROMPTS, AssistantError, Gemini, Groq,
 from src.build import METRICS, build  # noqa: E402
 
 st.set_page_config(page_title="Credit Pulse India", page_icon="₹", layout="wide")
-st.html((Path(__file__).with_name("styles.css")).read_text())
+st.html((Path(__file__).with_name("styles.css")).read_text(encoding="utf-8"))
 
 SESSION_QUESTION_LIMIT = 15
 EXAMPLES = [
@@ -314,7 +314,7 @@ def saved_brief():
             return _json.load(resp)
     except Exception:
         path = WEEKLY / "latest.json"
-        return _json.loads(path.read_text()) if path.exists() else None
+        return _json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def show_brief(b):
@@ -486,7 +486,7 @@ with tab_eval:
              "Every model and prompt version answers the same 30 questions.")
     live_runs = Path(tempfile.gettempdir()) / "credit_pulse_runs"
     live_runs.mkdir(exist_ok=True)
-    reports = [json.loads(f.read_text()) for d in (RUNS, live_runs) if d.exists() for f in sorted(d.glob("*.json"))]
+    reports = [json.loads(f.read_text(encoding="utf-8")) for d in (RUNS, live_runs) if d.exists() for f in sorted(d.glob("*.json"))]
     if reports:
         st.markdown("**Models and prompt versions compared**")
         st.dataframe(pd.DataFrame(comparison(reports)), hide_index=True, width='stretch',
