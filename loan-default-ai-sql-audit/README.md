@@ -37,6 +37,14 @@ Same 750 calls, same 7,500 held-out customers. Each list uses only what was know
 | Biggest balance first | 47% | 42% to 47% |
 | Riskiest first | 26% | 26% to 30% |
 
+## Limitations and risks
+
+- **Not lending or financial advice.** This is a learning project. It should not be used to refuse credit.
+- **Money reached is not money saved.** Nobody was called in this data, so the value of a call is a number the user enters.
+- **Old data from one place.** The accounts are from Taiwan in 2005, and the test customers come from the same period. A lender must test it on its own recent customers.
+- **Uneven across age groups.** The list reached 52% of the unpaid balance for customers under 30 and 66% for those aged 30 to 39. Check this before any real use.
+- **AI-written SQL can be wrong without an error.** Five of 30 queries ran and still gave wrong answers, even with documented views. Check the SQL before trusting a number.
+
 ## Run it locally
 
 From this project directory, use Python 3.12.
