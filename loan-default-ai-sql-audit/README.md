@@ -26,6 +26,17 @@
 
 **The AI's answers.** I ran Qwen2.5-Coder-3B on the same 30 questions with the raw schema and with documented dbt views. The benchmark compares executed results. For example, a query divided delayed accounts by rows from the delay-only table and reported **100%** for every month. The documented view supplied the full denominator. [Questions and reference SQL](audit/questions.json) · [Answer key outputs](reports/audit/answer_key.json) · [Both runs and failure breakdown](audit/REPORT.md)
 
+## Results against simple baselines
+
+Same 750 calls, same 7,500 held-out customers. Each list uses only what was known in September 2005.
+
+| Order of calls | Share of unpaid balance reached | Range in 10 other random splits |
+|---|---|---|
+| **Risk × balance** | **60%** | 57% to 63% |
+| Late customers, biggest balance first | 49% | 49% to 53% |
+| Biggest balance first | 47% | 42% to 47% |
+| Riskiest first | 26% | 26% to 30% |
+
 ## Run it locally
 
 From this project directory, use Python 3.12.
