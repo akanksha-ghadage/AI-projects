@@ -40,7 +40,7 @@ class GoldModel:
     model = "gold-stub"
 
     def __init__(self):
-        self.by_q = {q["question"]: q for q in json.loads(QUESTIONS.read_text())}
+        self.by_q = {q["question"]: q for q in json.loads(QUESTIONS.read_text(encoding="utf-8"))}
 
     def generate(self, prompt):
         question = prompt.rsplit("<<<", 1)[1].rsplit(">>>", 1)[0]
@@ -53,7 +53,7 @@ class GoldModel:
 def test_gold_answers_score_30_of_30(db):
     llm = GoldModel()
     passed = 0
-    for q in json.loads(QUESTIONS.read_text()):
+    for q in json.loads(QUESTIONS.read_text(encoding="utf-8")):
         ok, _ = score_one(q, ask(q["question"], llm, db), db)
         passed += ok
     assert passed == 30
@@ -353,7 +353,7 @@ def _tmdl_model():
 
     columns, measures, sources = {}, set(), {}
     for f in (PBI / "CreditPulse.SemanticModel" / "definition" / "tables").glob("*.tmdl"):
-        text = f.read_text()
+        text = f.read_text(encoding="utf-8")
         table = re.search(r"^table (\S+)", text, re.M).group(1)
         columns[table] = set(re.findall(r"^\tcolumn (\S+)", text, re.M))
         measures |= set(re.findall(r"^\tmeasure '([^']+)'", text, re.M))
@@ -383,18 +383,18 @@ def test_powerbi_visuals_and_dax_use_real_fields():
     used = 0
     for f in (PBI / "CreditPulse.Report" / "definition" / "pages").rglob("visual.json"):
         for m in re.finditer(r'"(Column|Measure)": \{\s*"Expression": \{\s*"SourceRef": \{\s*"Entity": "([^"]+)"\s*\}\s*\},\s*"Property": "([^"]+)"',
-                             f.read_text()):
+                             f.read_text(encoding="utf-8")):
             kind, entity, prop = m.groups()
             assert (prop in measures) if kind == "Measure" else (prop in columns.get(entity, ())), (f.parent.name, entity, prop)
             used += 1
     assert used >= 30
-    dax = (PBI / "CreditPulse.SemanticModel" / "definition" / "tables" / "Measures.tmdl").read_text()
+    dax = (PBI / "CreditPulse.SemanticModel" / "definition" / "tables" / "Measures.tmdl").read_text(encoding="utf-8")
     dax = dax.split("\tcolumn Value")[0]
     for table, col in re.findall(r"\b(\w+)\[(\w+)\]", dax):
         assert col in columns[table], (table, col)
     for ref in re.findall(r"(?<![\w\]])\[([^\]]+)\]", dax):
         assert ref in measures, ref
-    rel = (PBI / "CreditPulse.SemanticModel" / "definition" / "relationships.tmdl").read_text()
+    rel = (PBI / "CreditPulse.SemanticModel" / "definition" / "relationships.tmdl").read_text(encoding="utf-8")
     for table, col in re.findall(r"Column: (\w+)\.(\w+)", rel):
         assert col in columns[table], (table, col)
 
