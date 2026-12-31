@@ -116,7 +116,7 @@ def run(database: Path, llm, pause_s: float = 4.0, progress=None, notice=None,
     """Ask every question once. When Gemini's per-minute quota runs out, wait as long as Google
     says and ask again; when the daily quota runs out, stop and mark the run incomplete
     instead of scoring the unasked questions as failures."""
-    questions = json.loads(QUESTIONS.read_text())
+    questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     items, stopped, errors = [], None, []
     for i, q in enumerate(questions):
         for attempt in range(max_quota_waits + 1):

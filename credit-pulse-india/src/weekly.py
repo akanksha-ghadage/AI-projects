@@ -284,7 +284,7 @@ def main():
     fl = facts()
     brief = write(fl, llm_from_env())
     path = save(brief)
-    print(path.read_text())
+    print(path.read_text(encoding="utf-8"))
     if brief.dropped:
         print(f"{len(brief.dropped)} bullet(s) dropped by the number check.", file=sys.stderr)
     if os.environ.get("GITHUB_OUTPUT"):

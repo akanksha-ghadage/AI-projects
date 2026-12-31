@@ -194,7 +194,7 @@ def choose_fsr(rows: list[dict]) -> list[dict]:
 
 
 def load_fsr(con) -> None:
-    with open(RAW / "fsr" / "fsr_sector_gnpa.csv") as fh:
+    with open(RAW / "fsr" / "fsr_sector_gnpa.csv", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     con.execute("""CREATE TABLE stg_fsr_readings (report VARCHAR, panel VARCHAR, category VARCHAR, bank_group VARCHAR,
                    period VARCHAR, gnpa_ratio_pct DOUBLE, source VARCHAR)""")

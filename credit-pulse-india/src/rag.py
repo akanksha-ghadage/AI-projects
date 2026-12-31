@@ -67,7 +67,7 @@ class Index:
 
     @classmethod
     def load(cls, path: Path = CHUNKS) -> "Index":
-        return cls(json.loads(path.read_text()))
+        return cls(json.loads(path.read_text(encoding="utf-8")))
 
     def search(self, query: str, k: int = 5) -> list[tuple[float, dict]]:
         q = [t for t in dict.fromkeys(tokenize(query)) if t in self.idf]
@@ -159,7 +159,7 @@ RAG_QUESTIONS = ROOT / "eval" / "rag_questions.json"
 def retrieval_eval(index: Index, ks=(1, 3, 5)) -> dict:
     """Share of questions whose hand-checked page (doc, page) is in the top k search results.
     Needs no API key, so it runs in the tests."""
-    qs = json.loads(RAG_QUESTIONS.read_text())
+    qs = json.loads(RAG_QUESTIONS.read_text(encoding="utf-8"))
     out = {}
     for k in ks:
         hits = 0
