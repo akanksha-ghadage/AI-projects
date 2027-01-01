@@ -37,6 +37,13 @@ Same 750 calls, same 7,500 held-out customers. Each list uses only what was know
 | Biggest balance first | 47% | 42% to 47% |
 | Riskiest first | 26% | 26% to 30% |
 
+## Who benefits, and who could be harmed
+
+- **Could benefit:** a small team that cannot call everyone, and customers with large unpaid balances who may be offered a payment plan sooner.
+- **Could miss out:** customers with small debts. On the main test, nobody who owed less than NT$33,000 was on the 750-call list. This affects customers under 30 more.
+- **Could be bothered for no reason:** 395 of the 750 customers on the list did not default. A call should offer help, not pressure.
+- **Before real use:** a lender should test the list on its own recent customers, set aside some calls for small debts, and have a person check the list.
+
 ## Limitations and risks
 
 - **Not lending or financial advice.** This is a learning project. It should not be used to refuse credit.
